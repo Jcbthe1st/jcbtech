@@ -12,6 +12,9 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Daybreak" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" href="favicon.png" />
+<link rel="apple-touch-icon" href="icon-180.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -783,8 +786,6 @@
 <div class="modal-bg" id="modalBg">
   <div class="modal" id="modal"></div>
 </div>
-
-<canvas id="iconCanvas" width="512" height="512" class="visually-hidden"></canvas>
 
 <script>
 "use strict";
@@ -2414,43 +2415,13 @@ function printCarry(){ openPrintWindow(buildPrintDoc(["carry"])); }
 /* ---------- settings render ---------- */
 function renderSettings(){ /* nothing dynamic to render now */ }
 
-/* ---------- PWA: generate icons + manifest at runtime ---------- */
+/* ---------- PWA: static manifest (linked in <head>) + offline service worker ----------
+   The service worker is limited to /steps so it never touches the rest of the site. */
 function setupPWA(){
   try{
-    const c=document.getElementById("iconCanvas"), x=c.getContext("2d"), S=512;
-    // background
-    const g=x.createLinearGradient(0,0,0,S); g.addColorStop(0,"#16241F"); g.addColorStop(1,"#23332D");
-    x.fillStyle=g; x.fillRect(0,0,S,S);
-    // sun glow
-    const rg=x.createRadialGradient(S/2,S*0.66,10,S/2,S*0.66,S*0.5);
-    rg.addColorStop(0,"#E7B04a"); rg.addColorStop(.4,"#D6803a88"); rg.addColorStop(1,"#23332D00");
-    x.fillStyle=rg; x.beginPath(); x.arc(S/2,S*0.66,S*0.5,0,7); x.fill();
-    // horizon + arc
-    x.strokeStyle="#E7B04a"; x.lineWidth=14; x.lineCap="round";
-    x.beginPath(); x.moveTo(S*0.18,S*0.62); x.lineTo(S*0.82,S*0.62); x.stroke();
-    x.beginPath(); x.arc(S/2,S*0.62,S*0.18,Math.PI,0); x.stroke();
-    const png512=c.toDataURL("image/png");
-    // 192
-    const c2=document.createElement("canvas"); c2.width=192; c2.height=192;
-    c2.getContext("2d").drawImage(c,0,0,192,192);
-    const png192=c2.toDataURL("image/png");
-
-    const apple=document.createElement("link"); apple.rel="apple-touch-icon"; apple.href=png192; document.head.appendChild(apple);
-
-    // Launch the installed app back to THIS exact file, whatever it's named
-    // (steps.html, index.html, a sub-folder — all fine).
-    const here=location.href.split("#")[0].split("?")[0];
-    const dir=here.replace(/[^/]*$/,"");
-    const manifest={
-      name:"Daybreak — Fourth Step", short_name:"Daybreak",
-      start_url:here, scope:dir, display:"standalone",
-      background_color:"#16241F", theme_color:"#20302E",
-      description:"A private, on-device Fourth Step inventory companion.",
-      icons:[{src:png192,sizes:"192x192",type:"image/png",purpose:"any"},
-             {src:png512,sizes:"512x512",type:"image/png",purpose:"any maskable"}]
-    };
-    const mb=new Blob([JSON.stringify(manifest)],{type:"application/manifest+json"});
-    const ml=document.createElement("link"); ml.rel="manifest"; ml.href=URL.createObjectURL(mb); document.head.appendChild(ml);
+    if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
+      navigator.serviceWorker.register("sw.js",{scope:"./steps"}).catch(()=>{/* non-fatal */});
+    }
   }catch(e){/* non-fatal */}
 }
 

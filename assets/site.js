@@ -63,7 +63,7 @@ function sendWhatsApp() {
   const msgEl = document.getElementById('message');
   const message = msgEl ? msgEl.value.trim() : '';
   const text = message || "Hi, I'd like to discuss a project with JCBTech.";
-  window.open(`https://wa.me/447712518785?text=${encodeURIComponent(text)}`, '_blank');
+  window.open(`https://wa.me/447398604818?text=${encodeURIComponent(text)}`, '_blank');
 }
 
 window.sendEmail = sendEmail;

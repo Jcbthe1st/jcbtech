@@ -3,7 +3,7 @@
   "short_name": "Daybreak",
   "description": "A private, on-device Fourth Step inventory companion. Nothing is uploaded.",
   "start_url": "/steps",
-  "scope": "/",
+  "scope": "/steps",
   "id": "/steps",
   "display": "standalone",
   "orientation": "portrait",
