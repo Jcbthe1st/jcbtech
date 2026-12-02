@@ -1,0 +1,441 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marden 11 kV — Device, Network & Alarm Lab — IEC 61850</title>
+<style>
+  :root{
+    --page:#0A1017;--panel:#111C28;--panel2:#152230;--line:#243447;--line2:#31465c;
+    --tx:#C7D2DD;--tx2:#8497a7;--tx3:#5f7386;
+    --green:#37c26a;--greendim:#1f6d43;--red:#e5484d;--amber:#e0a73b;--grey:#5a6b7b;--blue:#4a9be0;--dead:#31465c;--open:#0b1420;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:var(--sans);font-size:14px;line-height:1.5}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+  .brand{font-family:var(--mono);font-weight:600;font-size:18px}.brand small{color:var(--tx3);font-weight:400}
+  nav.modes{display:flex;gap:8px;font-family:var(--mono);font-size:12px}
+  nav.modes a{color:var(--tx2);text-decoration:none;border:1px solid var(--line2);padding:4px 10px;border-radius:6px}
+  nav.modes a.here{color:var(--green);border-color:var(--greendim);background:#0f2418}
+  .badge{font-family:var(--mono);font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid var(--line2);color:var(--amber)}
+  .badge.done{color:#d7f5e3;background:var(--greendim);border-color:var(--green)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h2{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+  svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--tx2);margin-top:8px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}.sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+  .ieds{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .iedcard{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--grey);border-radius:8px;padding:8px 10px}
+  .iedcard.on{border-left-color:var(--green)}.iedcard.clash{border-left-color:var(--red)}.iedcard.off{border-left-color:var(--grey)}
+  .iedcard .n{font-family:var(--mono);font-size:12px;font-weight:600;display:flex;justify-content:space-between}
+  .iedcard .d{font-family:var(--mono);font-size:11px;color:var(--tx3);margin-top:2px}
+  .pill{font-family:var(--mono);font-size:10px;padding:1px 6px;border-radius:10px;border:1px solid var(--line2)}
+  .pill.on{color:var(--green);border-color:var(--greendim)}.pill.clash{color:var(--red);border-color:var(--red)}.pill.off{color:var(--tx3)}
+  .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .gauge{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .gauge .lbl{font-size:10.5px;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em}
+  .gauge .val{font-family:var(--mono);font-size:15px;font-weight:600;margin-top:2px;display:flex;align-items:center;gap:6px}
+  .qdot{width:8px;height:8px;border-radius:50%;flex:none}
+  .sys{font-family:var(--mono);font-size:12px;color:var(--tx2);margin-top:12px;display:flex;gap:16px;flex-wrap:wrap}.sys b{font-weight:600}
+  .tabs{display:flex;gap:4px;margin-bottom:10px}.tabs button{border-radius:6px 6px 0 0}
+  .tabs button.active{background:var(--panel2);border-color:var(--line2);color:var(--tx)}
+  .tabpane{display:none}.tabpane.active{display:block}
+  button{font-family:var(--sans);font-size:12px;color:var(--tx);background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:var(--tx3);background:#1b2b3b}button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  button.primary{background:var(--greendim);border-color:var(--green);color:#d7f5e3}button.ghost{background:transparent}
+  .task{border:1px solid var(--line);border-left:3px solid var(--grey);border-radius:6px;padding:8px 10px;margin-bottom:7px;background:var(--panel2)}
+  .task.pass{border-left-color:var(--green)}.task.fail{border-left-color:var(--amber)}
+  .task .th{display:flex;align-items:center;gap:8px;font-size:13px}.task .mark{font-family:var(--mono);width:16px}
+  .task .mark.p{color:var(--green)}.task .mark.f{color:var(--amber)}
+  .task .msg{font-family:var(--mono);font-size:11px;color:var(--tx3);margin-top:3px;margin-left:24px}.task .msg.bad{color:var(--amber)}
+  .accept{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.aresult{font-family:var(--mono);font-size:11.5px;margin-top:8px}
+  .spec{font-family:var(--mono);font-size:12px;color:var(--tx2)}.spec h3{color:var(--tx);font-size:12px;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.05em}
+  .spec table{width:100%;border-collapse:collapse;font-size:11px}.spec th,.spec td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
+  .spec th{color:var(--tx3);font-size:10px}.spec code{color:var(--blue)}.spec .k{color:var(--amber)}
+  textarea{width:100%;height:340px;font-family:var(--mono);font-size:12px;color:var(--tx);background:#0b1420;border:1px solid var(--line2);border-radius:8px;padding:10px;resize:vertical;line-height:1.5}
+  textarea:focus{outline:2px solid var(--blue);outline-offset:0}
+  .editbar{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .cout{font-family:var(--mono);font-size:12px;height:130px;overflow:auto;background:#0b1420;border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0}
+  .cin{display:flex;gap:8px}.cin span{font-family:var(--mono);color:var(--green);padding-top:7px}
+  .cin input{flex:1;font-family:var(--mono);font-size:13px;color:var(--tx);background:#0b1420;border:1px solid var(--line2);border-radius:6px;padding:7px 9px}
+  .t-ok{color:var(--green)}.t-rej{color:var(--red)}.t-info{color:var(--tx2)}
+  .foot{color:var(--tx3);font-size:11px;margin-top:12px;text-align:center;font-family:var(--mono)}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">MARDEN&nbsp;11&nbsp;kV&nbsp;<small>· device · network · alarms lab</small></div>
+    <nav class="modes">
+      <a href="riverside_sim.html">Live</a><a href="riverside_lab.html">Lab 1</a>
+      <a href="kingsferry_lab.html">Lab 2</a><a class="here" href="#">Lab 3 · engineering</a>
+    </nav>
+    <div class="badge" id="badge">0 / 8 configured</div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Station — IEDs are silent until addressed</h2>
+      <svg viewBox="0 0 440 300" role="img" aria-label="Marden single line">
+        <text x="150" y="16" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">11 kV incomer</text>
+        <line id="ln-src" x1="150" y1="22" x2="150" y2="50" stroke="#31465c" stroke-width="3"/>
+        <rect id="bk-CB-TX" x="136" y="50" width="28" height="24" rx="2" fill="#0b1420" stroke="#5a6b7b" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text id="lb-CB-TX" x="172" y="66" fill="#5f7386" font-size="10" font-family="monospace">CB-TX ?</text>
+        <line id="ln-bus1" x1="150" y1="74" x2="150" y2="120" stroke="#31465c" stroke-width="3"/>
+        <line id="ln-bus" x1="70" y1="120" x2="380" y2="120" stroke="#31465c" stroke-width="5"/>
+        <text x="225" y="114" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">11 kV busbar</text>
+        <line id="f1a" x1="110" y1="120" x2="110" y2="150" stroke="#31465c" stroke-width="3"/>
+        <rect id="bk-CB-F1" x="96" y="150" width="28" height="24" rx="2" fill="#0b1420" stroke="#5a6b7b" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text id="lb-CB-F1" x="60" y="166" fill="#5f7386" font-size="10" font-family="monospace" text-anchor="end">CB-F1 ?</text>
+        <line id="f1b" x1="110" y1="174" x2="110" y2="210" stroke="#31465c" stroke-width="3"/>
+        <text x="110" y="226" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">Feeder 1</text>
+        <line id="f2a" x1="330" y1="120" x2="330" y2="150" stroke="#31465c" stroke-width="3"/>
+        <rect id="bk-CB-F2" x="316" y="150" width="28" height="24" rx="2" fill="#0b1420" stroke="#5a6b7b" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text id="lb-CB-F2" x="360" y="166" fill="#5f7386" font-size="10" font-family="monospace">CB-F2 ?</text>
+        <line id="f2b" x1="330" y1="174" x2="330" y2="210" stroke="#31465c" stroke-width="3"/>
+        <text x="330" y="226" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">Feeder 2</text>
+        <rect x="30" y="244" width="380" height="20" rx="4" fill="#0b1420" stroke="#243447"/>
+        <text id="alarmtext" x="220" y="258" fill="#5f7386" font-size="11" font-family="monospace" text-anchor="middle">not commissioned</text>
+        <text id="goosetext" x="220" y="286" fill="#5f7386" font-size="10" font-family="monospace" text-anchor="middle">GOOSE interlock scheme: —</text>
+      </svg>
+      <div class="legend">
+        <span><i class="sw" style="background:#37c26a"></i>online</span>
+        <span><i class="sw" style="background:#e5484d"></i>IP conflict</span>
+        <span><i class="sw" style="background:#0b1420;border:1px dashed #5a6b7b"></i>no address</span>
+      </div>
+      <h2 style="margin-top:14px">IED network status</h2>
+      <div class="ieds" id="ieds"></div>
+      <div class="gauges" id="gauges"></div>
+      <div class="sys" id="sys"></div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button data-tab="tasks" class="active">Tasks</button>
+        <button data-tab="order">Work order</button>
+        <button data-tab="config">Config</button>
+      </div>
+      <div id="tasks" class="tabpane active">
+        <div id="tasklist"></div>
+        <div class="accept">
+          <button class="primary" id="runacc">Run acceptance test</button>
+          <button id="clash">Force IP clash</button>
+          <button id="overload">Overload</button>
+          <button class="ghost" id="clearacc">Clear</button>
+        </div>
+        <div class="aresult" id="accresult"></div>
+      </div>
+      <div id="order" class="tabpane"><div class="spec" id="specbody"></div></div>
+      <div id="config" class="tabpane">
+        <p style="font-size:12px;color:var(--tx2);margin:0 0 8px">This lab configures the layer <b>below</b> the SCADA path: the IEDs as components, their network addresses, GOOSE, and alarm limits. Complete the config, then Apply.</p>
+        <textarea id="editor" spellcheck="false"></textarea>
+        <div class="editbar">
+          <button class="primary" id="apply">Apply config</button>
+          <button id="resetcfg">Reset to skeleton</button>
+          <button class="ghost" id="reveal">Reveal answer (instructor)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Console — cfg.* to configure, sim.* to exercise</h2>
+    <div class="cout" id="cout"></div>
+    <div class="cin"><span>&gt;</span><input id="cinput" autocomplete="off" spellcheck="false"
+      placeholder="e.g.  cfg.ip('IED-F1','192.168.10.12')   ·   cfg.show()   ·   sim.setLoad('F1',150)"></div>
+  </div>
+
+  <div class="foot">Marden 11 kV · component config · network addressing (SCL Communication) · alarm limits · ties to the SCL Manual and SCADA Companion</div>
+</div>
+
+<script>
+"use strict";
+const C={green:'#37c26a',red:'#e5484d',amber:'#e0a73b',grey:'#5a6b7b',dead:'#31465c',open:'#0b1420',blue:'#4a9be0'};
+
+const S={
+  running:true,tick:0,
+  ieds:{'IED-TX':{},'IED-F1':{},'IED-F2':{},'GW':{}},
+  breakers:{
+    'CB-TX':{ied:'IED-TX',pos:'closed',ref:'IEDTXCTRL/XCBR1.Pos'},
+    'CB-F1':{ied:'IED-F1',pos:'closed',ref:'IEDF1CTRL/XCBR1.Pos'},
+    'CB-F2':{ied:'IED-F2',pos:'closed',ref:'IEDF2CTRL/XCBR1.Pos'}
+  },
+  meas:{
+    OilT:{ied:'IED-TX',label:'Oil temp',unit:'°C',val:44,base:44},
+    Vbus:{ied:'IED-TX',label:'11 kV V', unit:'kV',val:11,base:11},
+    tap :{ied:'IED-TX',label:'Tap pos', unit:'', val:5, base:5},
+    IF1 :{ied:'IED-F1',label:'F1 I',    unit:'A', val:60,base:60},
+    IF2 :{ied:'IED-F2',label:'F2 I',    unit:'A', val:45,base:45}
+  },
+  loads:{F1:60,F2:45},
+  // alarm runtime state (raised by configured limits)
+  alarmState:{OilHi:false,OverV:false,OCF1:false,OCF2:false}
+};
+const CFG={components:{},network:{ips:{}},goose:{},alarms:{}};
+const IEDLIST=['IED-TX','IED-F1','IED-F2','GW'];
+const BKIED={'CB-TX':'IED-TX','CB-F1':'IED-F1','CB-F2':'IED-F2'};
+// alarm → live measurement + unit
+const ALSRC={OilHi:{m:'OilT',ied:'IED-TX',u:'°C'},OverV:{m:'Vbus',ied:'IED-TX',u:'kV'},OCF1:{m:'IF1',ied:'IED-F1',u:'A'},OCF2:{m:'IF2',ied:'IED-F2',u:'A'}};
+
+const $=s=>document.querySelector(s);
+const clog=[];
+function cprint(t,cls){clog.push({t,cls:cls||'t-info'});const el=$('#cout');el.innerHTML=clog.slice(-140).map(c=>'<div class="'+c.cls+'">'+esc(c.t)+'</div>').join('');el.scrollTop=el.scrollHeight;}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+// ---------- network helpers ----------
+function ipOf(id){return (CFG.network.ips||{})[id];}
+function ipValid(ip){const m=/^192\.168\.10\.(\d{1,3})$/.exec(String(ip||''));if(!m)return false;const h=+m[1];return h>=2&&h<=254;}
+function ipClash(id){const ip=ipOf(id);if(!ip)return false;return IEDLIST.some(o=>o!==id&&ipOf(o)===ip);}
+function iedOnline(id){return ipValid(ipOf(id))&&!ipClash(id);}
+function macValid(m){return /^01-0C-CD-01-00-[0-9A-Fa-f]{2}$/.test(String(m||''));}
+function gooseOK(id){const g=CFG.goose[id];return !!(g&&macValid(g.mac)&&g.appid&&(typeof g.vlan==='number'));}
+function schemeHealthy(){return gooseOK('IED-F1')&&gooseOK('IED-F2')&&(CFG.goose['IED-F1'].mac!==CFG.goose['IED-F2'].mac)&&(CFG.goose['IED-F1'].appid!==CFG.goose['IED-F2'].appid);}
+
+// ---------- electrical + alarms ----------
+function energ(){const bus=S.breakers['CB-TX'].pos==='closed'&&iedOnline('IED-TX');
+  return {bus,f1:bus&&S.breakers['CB-F1'].pos==='closed'&&iedOnline('IED-F1'),f2:bus&&S.breakers['CB-F2'].pos==='closed'&&iedOnline('IED-F2')};}
+function recompute(){
+  const E=energ();
+  S.meas.Vbus.base=E.bus?11*(1+(S.meas.tap.base-5)*0.015):0;
+  S.meas.IF1.base=E.f1?S.loads.F1:0; S.meas.IF2.base=E.f2?S.loads.F2:0;
+  const l=(E.f1?S.loads.F1:0)+(E.f2?S.loads.F2:0);
+  S.meas.OilT.base=E.bus?20+50*Math.min(1.6,l/120)**2:20;
+}
+function fmt(m){return (m.unit==='A'?Math.round(m.val):m.val.toFixed(m.unit==='kV'?1:0))+(m.unit?(' '+m.unit):'');}
+function evalAlarms(){
+  for(const k in ALSRC){const a=CFG.alarms[k],src=ALSRC[k];
+    let on=false;
+    if(a&&a.enable&&typeof a.limit==='number'&&iedOnline(src.ied)&&S.meas[src.m].val>a.limit)on=true;
+    S.alarmState[k]=on;
+  }
+}
+function tick(){
+  if(!S.running)return;S.tick++;
+  for(const k in S.meas){const m=S.meas[k];if(!iedOnline(m.ied)){continue;}
+    let t=m.base;
+    if((k==='IF1'||k==='IF2')&&t>0)t+=(Math.random()-0.5)*Math.max(2,t*0.03);
+    if(k==='OilT'&&t>0)t+=(Math.random()-0.5)*0.3;
+    if(k==='OilT')m.val=m.val+(t-m.val)*0.15; else m.val=t<0?0:t;
+  }
+  evalAlarms();renderGauges();renderSys();renderMimic();
+}
+
+// ---------- render ----------
+function bkStyle(key){const bk=S.breakers[key];const on=iedOnline(bk.ied);
+  if(!ipOf(bk.ied))return{fill:C.open,stroke:C.grey,dash:'3 3',label:key+' ?',lc:C.grey};
+  if(ipClash(bk.ied))return{fill:C.red,stroke:C.red,dash:'',label:key+' !',lc:C.red};
+  if(!on)return{fill:C.grey,stroke:C.grey,dash:'',label:key,lc:C.grey};
+  return bk.pos==='closed'?{fill:C.green,stroke:C.green,dash:'',label:key,lc:'#c7d2dd'}:{fill:C.open,stroke:C.grey,dash:'',label:key+' O',lc:'#c7d2dd'};
+}
+function renderMimic(){
+  for(const key in S.breakers){const el=document.getElementById('bk-'+key),lb=document.getElementById('lb-'+key),st=bkStyle(key);
+    el.setAttribute('fill',st.fill);el.setAttribute('stroke',st.stroke);el.setAttribute('stroke-dasharray',st.dash);
+    if(lb){lb.textContent=st.label;lb.setAttribute('fill',st.lc);}}
+  const E=energ();
+  const setLn=(id,live,vis)=>{const e=document.getElementById(id);if(!e)return;e.setAttribute('stroke',!vis?C.dead:(live?C.green:C.dead));};
+  setLn('ln-src',E.bus,iedOnline('IED-TX'));setLn('ln-bus1',E.bus,iedOnline('IED-TX'));setLn('ln-bus',E.bus,iedOnline('IED-TX'));
+  setLn('f1a',E.bus,iedOnline('IED-F1'));setLn('f1b',E.f1,iedOnline('IED-F1'));
+  setLn('f2a',E.bus,iedOnline('IED-F2'));setLn('f2b',E.f2,iedOnline('IED-F2'));
+  const at=document.getElementById('alarmtext');
+  const any=Object.keys(CFG.alarms).length>0;
+  if(!any){at.textContent='no alarms configured';at.setAttribute('fill',C.grey);}
+  else{const act=Object.keys(S.alarmState).filter(k=>S.alarmState[k]).map(k=>({OilHi:'OIL TEMP HIGH',OverV:'OVERVOLTAGE',OCF1:'F1 OVERCURRENT',OCF2:'F2 OVERCURRENT'}[k]));
+    if(act.length){at.textContent='⚠ '+act.join('  ·  ');at.setAttribute('fill',C.red);}else{at.textContent='No active alarms';at.setAttribute('fill',C.green);}}
+  const gt=document.getElementById('goosetext');
+  if(schemeHealthy()){gt.textContent='GOOSE interlock scheme: HEALTHY';gt.setAttribute('fill',C.green);}
+  else{gt.textContent='GOOSE interlock scheme: incomplete (address both feeders)';gt.setAttribute('fill',C.amber);}
+}
+function renderIeds(){
+  $('#ieds').innerHTML=IEDLIST.map(id=>{
+    const ip=ipOf(id),clash=ipClash(id),on=iedOnline(id);
+    const cls=on?'on':(clash?'clash':'off');const pill=on?'on':(clash?'clash':'off');
+    const status=on?'online':(clash?'IP CONFLICT':(ip?'bad IP':'no address'));
+    const comp=CFG.components[id];const cv=comp?('cfg '+(comp.configVersion||'?')):(id==='GW'?'gateway':'unconfigured');
+    return `<div class="iedcard ${cls}"><div class="n">${id}<span class="pill ${pill}">${status}</span></div>
+      <div class="d">${ip||'—'} · ${cv}${CFG.goose[id]?(' · GOOSE '+(CFG.goose[id].appid||'?')):''}</div></div>`;
+  }).join('');
+}
+function renderGauges(){
+  const order=['OilT','Vbus','tap','IF1','IF2'];
+  $('#gauges').innerHTML=order.map(k=>{const m=S.meas[k];
+    if(!iedOnline(m.ied))return `<div class="gauge"><div class="lbl">${m.label}</div><div class="val" style="color:var(--tx3)"><span class="qdot" style="background:#31465c"></span>· · ·</div></div>`;
+    return `<div class="gauge"><div class="lbl">${m.label}</div><div class="val"><span class="qdot" style="background:${C.green}"></span>${fmt(m)}</div></div>`;
+  }).join('');
+}
+function renderSys(){
+  const on=IEDLIST.filter(iedOnline).length;const n=tasks.filter(t=>t.check().pass).length;
+  $('#sys').innerHTML=`<span>IEDs online: <b style="color:${on===4?C.green:C.amber}">${on}/4</b></span>`+
+    `<span>GOOSE scheme: <b style="color:${schemeHealthy()?C.green:C.amber}">${schemeHealthy()?'healthy':'—'}</b></span>`+
+    `<span>tasks: <b style="color:${n===8?C.green:C.amber}">${n}/8</b></span>`;
+}
+function render(){renderIeds();renderGauges();renderSys();renderMimic();}
+
+// ---------- tasks ----------
+const IEDS3=['IED-TX','IED-F1','IED-F2'];
+function tval(cond,ok,bad){return cond?{pass:true,msg:ok}:{pass:false,msg:bad};}
+const tasks=[
+  {id:1,title:'Component identity',hint:'Each IED needs name, configVersion and an access point.',
+   check(){for(const i of IEDS3){const c=CFG.components[i];if(!c||!c.name||!c.configVersion||!c.ap)return{pass:false,msg:i+' missing name / configVersion / ap'};}return{pass:true,msg:'3 IEDs identified'};}},
+  {id:2,title:'Control model on each breaker IED',hint:'ctlModel = sbo-with-enhanced-security.',
+   check(){for(const i of IEDS3){const c=CFG.components[i]||{};if(!/^sbo/.test(String(c.ctlModel||'')))return{pass:false,msg:'components['+i+'].ctlModel should be sbo…'};}return{pass:true,msg:'SBO control model set'};}},
+  {id:3,title:'Instrument transformer ratios',hint:'IED-TX needs vtRatio; feeders need ctRatio.',
+   check(){const tx=CFG.components['IED-TX']||{};if(!tx.vtRatio)return{pass:false,msg:'IED-TX needs a vtRatio (e.g. 11000/110)'};
+     for(const i of ['IED-F1','IED-F2']){if(!(CFG.components[i]||{}).ctRatio)return{pass:false,msg:i+' needs a ctRatio (e.g. 400/1)'};}return{pass:true,msg:'CT/VT ratios set'};}},
+  {id:4,title:'Subnet & gateway',hint:'network.subnet and network.gateway (192.168.10.1).',
+   check(){if(CFG.network.subnet!=='255.255.255.0')return{pass:false,msg:'network.subnet should be 255.255.255.0'};
+     return ipValid(CFG.network.gateway)||CFG.network.gateway==='192.168.10.1'?{pass:true,msg:'subnet /24, gateway set'}:{pass:false,msg:'set network.gateway to 192.168.10.1'};}},
+  {id:5,title:'Assign IP addresses',hint:'Each IED and the gateway need an IP in 192.168.10.0/24.',
+   check(){for(const i of IEDLIST){if(!ipValid(ipOf(i)))return{pass:false,msg:i+' needs a valid IP in 192.168.10.x'};}return{pass:true,msg:'4 addresses in the subnet'};}},
+  {id:6,title:'No IP conflicts',hint:'Every address must be unique.',
+   check(){const ips=IEDLIST.map(ipOf);if(IEDLIST.some(ipClash))return{pass:false,msg:'two devices share an IP — make them unique'};return new Set(ips).size===4?{pass:true,msg:'all addresses unique'}:{pass:false,msg:'addresses must be unique'};}},
+  {id:7,title:'GOOSE addressing (feeder interlock)',hint:'Feeders publish GOOSE: MAC 01-0C-CD-01-00-0x, APPID, VLAN — unique.',
+   check(){for(const i of ['IED-F1','IED-F2']){const g=CFG.goose[i];if(!g)return{pass:false,msg:i+' needs a goose block'};
+     if(!macValid(g.mac))return{pass:false,msg:i+' MAC must be 01-0C-CD-01-00-0x'};if(!g.appid)return{pass:false,msg:i+' needs an APPID'};if(typeof g.vlan!=='number')return{pass:false,msg:i+' needs a VLAN id'};}
+     return schemeHealthy()?{pass:true,msg:'both feeders addressed, MAC/APPID unique'}:{pass:false,msg:'MAC and APPID must differ between feeders'};}},
+  {id:8,title:'Alarm limits & severity',hint:'Oil-temp, overvoltage and two overcurrent alarms — limit + severity + enable.',
+   check(){const need={OilHi:[50,90],OverV:[11.1,11.9],OCF1:[80,200],OCF2:[80,200]};
+     for(const k in need){const a=CFG.alarms[k];if(!a)return{pass:false,msg:'alarm '+k+' missing'};
+       if(typeof a.limit!=='number'||a.limit<need[k][0]||a.limit>need[k][1])return{pass:false,msg:k+' limit should be ~'+need[k].join('–')};
+       if(!a.severity)return{pass:false,msg:k+' needs a severity'};if(a.enable!==true)return{pass:false,msg:k+' must be enabled'};}
+     return{pass:true,msg:'4 alarms with limits & severity'};}}
+];
+function renderTasks(){
+  $('#tasklist').innerHTML=tasks.map(t=>{const r=t.check();
+    return `<div class="task ${r.pass?'pass':'fail'}"><div class="th"><span class="mark ${r.pass?'p':'f'}">${r.pass?'✓':'○'}</span><b>Task ${t.id}.</b> ${esc(t.title)}</div><div class="msg ${r.pass?'':'bad'}">${esc(r.pass?r.msg:(r.msg+'  ·  hint: '+t.hint))}</div></div>`;
+  }).join('');
+  const n=tasks.filter(t=>t.check().pass).length;const b=$('#badge');
+  b.textContent=n+' / 8 configured'+(commissioned()?' · COMMISSIONED':'');b.classList.toggle('done',commissioned());
+}
+function commissioned(){return tasks.every(t=>t.check().pass);}
+
+// ---------- acceptance ----------
+function acceptance(){
+  const out=[];const push=(n,ok)=>out.push({name:n,ok});
+  if(!tasks.every(t=>t.check().pass)){$('#accresult').innerHTML='<div style="color:'+C.amber+'">Complete tasks 1–8 (all ✓) first.</div>';return;}
+  const snap=JSON.stringify({ips:JSON.parse(JSON.stringify(CFG.network.ips)),tap:S.meas.tap.base,loads:JSON.parse(JSON.stringify(S.loads))});
+  push('T-01 all IEDs online with unique IPs', IEDLIST.every(iedOnline));
+  push('T-02 GOOSE interlock scheme healthy', schemeHealthy());
+  // clash detection
+  const keep=CFG.network.ips['IED-F2'];CFG.network.ips['IED-F2']=CFG.network.ips['IED-F1'];
+  push('T-03 duplicate IP takes both feeders offline', !iedOnline('IED-F1')&&!iedOnline('IED-F2'));
+  CFG.network.ips['IED-F2']=keep;
+  // oil temp alarm
+  S.loads.F1=180;S.loads.F2=150;recompute();for(let i=0;i<80;i++)tick();
+  push('T-04 oil-temp alarm raises above limit', S.alarmState.OilHi===true);
+  push('T-05 feeder overcurrent alarm raises', S.alarmState.OCF1===true);
+  // overvoltage via tap
+  S.loads.F1=snap?JSON.parse(snap).loads.F1:60;S.loads.F2=45;S.meas.tap.base=9;recompute();for(let i=0;i<20;i++)tick();
+  push('T-06 overvoltage alarm raises at high tap', S.alarmState.OverV===true);
+  // restore
+  const sn=JSON.parse(snap);CFG.network.ips=sn.ips;S.meas.tap.base=sn.tap;S.loads.F1=sn.loads.F1;S.loads.F2=sn.loads.F2;recompute();for(let i=0;i<5;i++)tick();evalAlarms();render();
+  const p=out.filter(o=>o.ok).length;
+  $('#accresult').innerHTML=out.map(o=>`<div style="color:${o.ok?C.green:C.red}">${o.ok?'PASS':'FAIL'}  ${esc(o.name)}</div>`).join('')+`<div style="margin-top:6px;color:${p===out.length?C.green:C.amber}">${p}/${out.length} — ${p===out.length?'ACCEPTED. Marden is engineered, addressed and alarmed. ✓':'not yet — review failures'}</div>`;
+}
+
+// ---------- config ----------
+function applyConfig(text){let o;try{o=(new Function('return ('+text+')'))();}catch(e){cprint('config parse error: '+e.message,'t-rej');return;}
+  if(!o||typeof o!=='object'){cprint('config must be an object','t-rej');return;}
+  CFG.components=o.components||{};CFG.network=o.network||{ips:{}};if(!CFG.network.ips)CFG.network.ips={};CFG.goose=o.goose||{};CFG.alarms=o.alarms||{};
+  cprint('config applied','t-ok');refresh();}
+function refresh(){recompute();evalAlarms();render();renderTasks();}
+const cfg={
+  component(id,spec){CFG.components[id]=spec;cprint('component '+id+' set','t-ok');refresh();},
+  ip(id,addr){CFG.network.ips=CFG.network.ips||{};CFG.network.ips[id]=addr;cprint('ip '+id+' = '+addr,'t-ok');refresh();},
+  net(spec){CFG.network=Object.assign({ips:CFG.network.ips||{}},spec);cprint('network set','t-ok');refresh();},
+  goose(id,spec){CFG.goose[id]=spec;cprint('goose '+id+' set','t-ok');refresh();},
+  alarm(k,spec){CFG.alarms[k]=spec;cprint('alarm '+k+' set','t-ok');refresh();},
+  show(){cprint(JSON.stringify(CFG,null,1),'t-info');return CFG;},
+  reset(){CFG.components={};CFG.network={ips:{}};CFG.goose={};CFG.alarms={};cprint('config cleared','t-info');refresh();}
+};
+window.cfg=cfg;
+window.sim={setLoad:(f,a)=>{const k=String(f).toUpperCase();if(S.loads[k]!=null){S.loads[k]=+a;recompute();render();cprint(k+' load '+a+' A','t-ok');}},
+  setTap:v=>{S.meas.tap.base=Math.max(1,Math.min(9,+v));recompute();render();cprint('tap '+S.meas.tap.base,'t-ok');},
+  state:S,energ,cfg};
+
+function exec(raw){const line=raw.trim();if(!line)return;cprint('> '+line,'t-info');
+  if(line[0]==='>'){try{const r=eval(line.slice(1));if(r!==undefined)cprint(typeof r==='object'?JSON.stringify(r):String(r),'t-ok');}catch(e){cprint('JS error: '+e.message,'t-rej');}return;}
+  try{const r=eval(line);if(r!==undefined&&typeof r!=='object')cprint(String(r),'t-ok');}catch(e){cprint('error: '+e.message,'t-rej');}}
+$('#cinput').addEventListener('keydown',e=>{if(e.key==='Enter'){exec(e.target.value);e.target.value='';}});
+
+// ---------- work order ----------
+function renderSpec(){
+  $('#specbody').innerHTML=`
+    <p>Commission the <b>engineering layer</b> of Marden: the IEDs as components, their network addresses, the feeder GOOSE interlock, and alarm limits. This is the SCL Communication + IED sections and alarm configuration — the layer beneath the SCADA path of Labs 1–2.</p>
+    <h3>Devices</h3>
+    <table><tr><th>IED</th><th>Role</th><th>Needs</th></tr>
+      <tr><td class="k">IED-TX</td><td>Transformer/incomer</td><td>id, ctlModel, vtRatio, IP, alarms (oil, volts)</td></tr>
+      <tr><td class="k">IED-F1</td><td>Feeder 1</td><td>id, ctlModel, ctRatio, IP, GOOSE, OC alarm</td></tr>
+      <tr><td class="k">IED-F2</td><td>Feeder 2</td><td>id, ctlModel, ctRatio, IP, GOOSE, OC alarm</td></tr>
+      <tr><td class="k">GW</td><td>Gateway</td><td>IP only</td></tr></table>
+    <h3>Network plan (station bus)</h3>
+    <p>Subnet <code>255.255.255.0</code>, gateway <code>192.168.10.1</code>. Give each device a unique host in <code>192.168.10.x</code> (e.g. GW .10, IED-TX .11, IED-F1 .12, IED-F2 .13). A duplicate address takes the affected IEDs offline.</p>
+    <h3>GOOSE (feeder interlock)</h3>
+    <p>IED-F1 and IED-F2 publish a blocking GOOSE. Each needs a multicast MAC in <code>01-0C-CD-01-00-0x</code>, a unique <code>APPID</code>, and a <code>VLAN</code> id. MAC and APPID must differ between the two.</p>
+    <h3>Alarm limits</h3>
+    <p>Configure four alarms, each with a numeric <code>limit</code>, a <code>severity</code>, and <code>enable:true</code>:
+       oil-temp high (~75 °C), overvoltage (~11.5 kV), and feeder overcurrent (~120 A) on each feeder.</p>`;
+}
+
+const SKELETON=`{
+  // Marden 11 kV — engineering layer. See the Work order tab.
+  components: {
+    "IED-TX": { name:"IED-TX", configVersion:"1.0", ap:"S1",
+                ctlModel:"sbo-with-enhanced-security", vtRatio:"11000/110" }
+    // TODO: IED-F1 and IED-F2 (ctlModel + ctRatio)
+  },
+  network: {
+    subnet: "255.255.255.0",
+    gateway: "192.168.10.1",
+    ips: {
+      "GW": "192.168.10.10"
+      // TODO: unique IPs for IED-TX, IED-F1, IED-F2
+    }
+  },
+  goose: {
+    // TODO: IED-F1 and IED-F2 → { mac:"01-0C-CD-01-00-0x", appid:"000x", vlan:5 }
+  },
+  alarms: {
+    // TODO: OilHi (~75 °C), OverV (~11.5 kV), OCF1 & OCF2 (~120 A)
+    // each: { limit:.., severity:"high", enable:true }
+  }
+}`;
+const ANSWER=`{
+  components: {
+    "IED-TX": { name:"IED-TX", configVersion:"1.0", ap:"S1", ctlModel:"sbo-with-enhanced-security", vtRatio:"11000/110" },
+    "IED-F1": { name:"IED-F1", configVersion:"1.0", ap:"S1", ctlModel:"sbo-with-enhanced-security", ctRatio:"400/1" },
+    "IED-F2": { name:"IED-F2", configVersion:"1.0", ap:"S1", ctlModel:"sbo-with-enhanced-security", ctRatio:"400/1" }
+  },
+  network: {
+    subnet: "255.255.255.0",
+    gateway: "192.168.10.1",
+    ips: { "GW":"192.168.10.10", "IED-TX":"192.168.10.11", "IED-F1":"192.168.10.12", "IED-F2":"192.168.10.13" }
+  },
+  goose: {
+    "IED-F1": { mac:"01-0C-CD-01-00-01", appid:"0001", vlan:5 },
+    "IED-F2": { mac:"01-0C-CD-01-00-02", appid:"0002", vlan:5 }
+  },
+  alarms: {
+    OilHi: { source:"IED-TX/STMP1.Tmp", limit:75,   severity:"high",   enable:true },
+    OverV: { source:"IED-TX/MMXU1.PhV", limit:11.5, severity:"medium", enable:true },
+    OCF1:  { source:"IED-F1/MMXU1.A",   limit:120,  severity:"high",   enable:true },
+    OCF2:  { source:"IED-F2/MMXU1.A",   limit:120,  severity:"high",   enable:true }
+  }
+}`;
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');});
+$('#apply').addEventListener('click',()=>applyConfig($('#editor').value));
+$('#resetcfg').addEventListener('click',()=>{$('#editor').value=SKELETON;cfg.reset();});
+$('#reveal').addEventListener('click',()=>{$('#editor').value=ANSWER;cprint('answer loaded — press Apply config','t-info');});
+$('#runacc').addEventListener('click',acceptance);
+$('#clash').addEventListener('click',()=>{if(!CFG.network.ips['IED-F1']){cprint('assign IPs first','t-rej');return;}CFG.network.ips['IED-F2']=CFG.network.ips['IED-F1'];cprint('forced IED-F2 to IED-F1 IP — both should conflict','t-rej');refresh();});
+$('#overload').addEventListener('click',()=>{S.loads.F1=180;S.loads.F2=150;recompute();render();cprint('feeders overloaded — oil temp climbs; watch the oil-temp alarm (if configured)','t-info');});
+$('#clearacc').addEventListener('click',()=>{$('#accresult').innerHTML='';});
+
+$('#editor').value=SKELETON;
+renderSpec();recompute();evalAlarms();render();renderTasks();
+cprint('Marden lab ready. The IEDs are silent until you give them identities and network addresses.','t-ok');
+cprint('Configure components → network → GOOSE → alarms in the Config tab, then Apply.','t-info');
+setInterval(()=>{tick();renderTasks();},1000);
+</script>

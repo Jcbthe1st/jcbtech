@@ -1,0 +1,552 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kingsferry 66 kV Commissioning Lab — IEC 61850</title>
+<style>
+  :root{
+    --page:#0A1017;--panel:#111C28;--panel2:#152230;--line:#243447;--line2:#31465c;
+    --tx:#C7D2DD;--tx2:#8497a7;--tx3:#5f7386;
+    --green:#37c26a;--greendim:#1f6d43;--red:#e5484d;--amber:#e0a73b;--grey:#5a6b7b;--blue:#4a9be0;--dead:#31465c;--open:#0b1420;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Consolas,"Liberation Mono",monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:var(--sans);font-size:14px;line-height:1.5}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+  .brand{font-family:var(--mono);font-weight:600;font-size:18px}
+  .brand small{color:var(--tx3);font-weight:400}
+  nav.modes{display:flex;gap:8px;font-family:var(--mono);font-size:12px}
+  nav.modes a{color:var(--tx2);text-decoration:none;border:1px solid var(--line2);padding:4px 10px;border-radius:6px}
+  nav.modes a.here{color:var(--green);border-color:var(--greendim);background:#0f2418}
+  .badge{font-family:var(--mono);font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid var(--line2);color:var(--amber)}
+  .badge.done{color:#d7f5e3;background:var(--greendim);border-color:var(--green)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h2{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+  svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--tx2);margin-top:8px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+  .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .gauge{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .gauge .lbl{font-size:10.5px;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em}
+  .gauge .val{font-family:var(--mono);font-size:15px;font-weight:600;margin-top:2px;display:flex;align-items:center;gap:6px}
+  .qdot{width:8px;height:8px;border-radius:50%;flex:none}
+  .sys{font-family:var(--mono);font-size:12px;color:var(--tx2);margin-top:12px;display:flex;gap:16px;flex-wrap:wrap}
+  .sys b{font-weight:600}
+  .tabs{display:flex;gap:4px;margin-bottom:10px}
+  .tabs button{border-radius:6px 6px 0 0}
+  .tabs button.active{background:var(--panel2);border-color:var(--line2);color:var(--tx)}
+  .tabpane{display:none}.tabpane.active{display:block}
+  button{font-family:var(--sans);font-size:12px;color:var(--tx);background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:6px 11px;cursor:pointer}
+  button:hover{border-color:var(--tx3);background:#1b2b3b}
+  button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  button.primary{background:var(--greendim);border-color:var(--green);color:#d7f5e3}
+  button.ghost{background:transparent}
+  .task{border:1px solid var(--line);border-left:3px solid var(--grey);border-radius:6px;padding:8px 10px;margin-bottom:7px;background:var(--panel2)}
+  .task.pass{border-left-color:var(--green)}.task.fail{border-left-color:var(--amber)}
+  .task .th{display:flex;align-items:center;gap:8px;font-size:13px}
+  .task .mark{font-family:var(--mono);width:16px}
+  .task .mark.p{color:var(--green)}.task .mark.f{color:var(--amber)}
+  .task .msg{font-family:var(--mono);font-size:11px;color:var(--tx3);margin-top:3px;margin-left:24px}
+  .task .msg.bad{color:var(--amber)}
+  .accept{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .aresult{font-family:var(--mono);font-size:11.5px;margin-top:8px}
+  .spec{font-family:var(--mono);font-size:12px;color:var(--tx2)}
+  .spec h3{color:var(--tx);font-size:12px;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.05em}
+  .spec table{width:100%;border-collapse:collapse;font-size:11px}
+  .spec th,.spec td{border-bottom:1px solid var(--line);padding:3px 6px;text-align:left}
+  .spec th{color:var(--tx3);font-size:10px}
+  .spec code{color:var(--blue)}.spec .k{color:var(--amber)}
+  textarea{width:100%;height:320px;font-family:var(--mono);font-size:12px;color:var(--tx);background:#0b1420;border:1px solid var(--line2);border-radius:8px;padding:10px;resize:vertical;line-height:1.5}
+  textarea:focus{outline:2px solid var(--blue);outline-offset:0}
+  .editbar{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .cout{font-family:var(--mono);font-size:12px;height:130px;overflow:auto;background:#0b1420;border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0}
+  .cin{display:flex;gap:8px}.cin span{font-family:var(--mono);color:var(--green);padding-top:7px}
+  .cin input{flex:1;font-family:var(--mono);font-size:13px;color:var(--tx);background:#0b1420;border:1px solid var(--line2);border-radius:6px;padding:7px 9px}
+  .t-ok{color:var(--green)}.t-rej{color:var(--red)}.t-info{color:var(--tx2)}
+  .foot{color:var(--tx3);font-size:11px;margin-top:12px;text-align:center;font-family:var(--mono)}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">KINGSFERRY&nbsp;66&nbsp;kV&nbsp;<small>· commissioning lab · variations</small></div>
+    <nav class="modes">
+      <a href="riverside_sim.html">Live</a>
+      <a href="riverside_lab.html">Lab 1</a>
+      <a class="here" href="#">Lab 2 · 66 kV</a>
+      <a href="marden_lab.html">Lab 3</a>
+    </nav>
+    <div class="badge" id="badge">0 / 10 configured</div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Station HMI — 66/11 kV, dark until commissioned</h2>
+      <svg viewBox="0 0 460 430" role="img" aria-label="Kingsferry single line">
+        <!-- sources -->
+        <text x="95" y="16" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">66 kV src A</text>
+        <line id="lnA1" x1="95" y1="22" x2="95" y2="52" stroke="#31465c" stroke-width="3"/>
+        <rect id="bk-CB-A" x="81" y="52" width="28" height="24" rx="2" fill="#0b1420" stroke="#5a6b7b" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text id="lb-CB-A" x="118" y="68" fill="#5f7386" font-size="10" font-family="monospace">CB-A ?</text>
+        <line id="lnA2" x1="95" y1="76" x2="95" y2="115" stroke="#31465c" stroke-width="3"/>
+        <text x="365" y="16" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">66 kV src B</text>
+        <line id="lnB1" x1="365" y1="22" x2="365" y2="52" stroke="#31465c" stroke-width="3"/>
+        <rect id="bk-CB-B" x="351" y="52" width="28" height="24" rx="2" fill="#0b1420" stroke="#5a6b7b" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text id="lb-CB-B" x="342" y="68" fill="#5f7386" font-size="10" font-family="monospace" text-anchor="end">CB-B ?</text>
+        <line id="lnB2" x1="365" y1="76" x2="365" y2="115" stroke="#31465c" stroke-width="3"/>
+        <!-- 66kV bus + coupler -->
+        <line id="busL" x1="95" y1="115" x2="208" y2="115" stroke="#31465c" stroke-width="5"/>
+        <rect id="bk-CB-C" x="208" y="105" width="44" height="20" rx="2" fill="#0b1420" stroke="#5a6b7b" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text id="lb-CB-C" x="230" y="100" fill="#5f7386" font-size="10" font-family="monospace" text-anchor="middle">CB-C ?</text>
+        <line id="busR" x1="252" y1="115" x2="365" y2="115" stroke="#31465c" stroke-width="5"/>
+        <!-- transformer off left bus -->
+        <line id="lntap" x1="150" y1="115" x2="150" y2="142" stroke="#31465c" stroke-width="3"/>
+        <circle id="tx-a" cx="150" cy="154" r="13" fill="none" stroke="#31465c" stroke-width="2"/>
+        <circle id="tx-b" cx="150" cy="170" r="13" fill="none" stroke="#31465c" stroke-width="2"/>
+        <text x="176" y="166" fill="#8497a7" font-size="10" font-family="monospace">66/11 kV</text>
+        <line id="lntx1" x1="150" y1="183" x2="150" y2="208" stroke="#31465c" stroke-width="3"/>
+        <rect id="bk-CB-Tx" x="136" y="208" width="28" height="24" rx="2" fill="#0b1420" stroke="#5a6b7b" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text id="lb-CB-Tx" x="172" y="224" fill="#5f7386" font-size="10" font-family="monospace">CB-Tx ?</text>
+        <line id="lntxbus" x1="150" y1="232" x2="150" y2="280" stroke="#31465c" stroke-width="3"/>
+        <!-- 11kV bus -->
+        <line id="bus11" x1="70" y1="280" x2="400" y2="280" stroke="#31465c" stroke-width="5"/>
+        <text x="300" y="274" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">11 kV busbar</text>
+        <!-- feeders -->
+        <line id="f1a" x1="110" y1="280" x2="110" y2="308" stroke="#31465c" stroke-width="3"/>
+        <rect id="bk-CB-F1" x="96" y="308" width="28" height="24" rx="2" fill="#0b1420" stroke="#5a6b7b" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text id="lb-CB-F1" x="60" y="324" fill="#5f7386" font-size="10" font-family="monospace" text-anchor="end">CB-F1 ?</text>
+        <line id="f1b" x1="110" y1="332" x2="110" y2="366" stroke="#31465c" stroke-width="3"/>
+        <text x="110" y="382" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">Feeder 1</text>
+        <line id="f2a" x1="230" y1="280" x2="230" y2="308" stroke="#31465c" stroke-width="3"/>
+        <rect id="bk-CB-F2" x="216" y="308" width="28" height="24" rx="2" fill="#0b1420" stroke="#5a6b7b" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text id="lb-CB-F2" x="250" y="324" fill="#5f7386" font-size="10" font-family="monospace">CB-F2 ?</text>
+        <line id="f2b" x1="230" y1="332" x2="230" y2="366" stroke="#31465c" stroke-width="3"/>
+        <text x="230" y="382" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">Feeder 2</text>
+        <line id="f3a" x1="350" y1="280" x2="350" y2="308" stroke="#31465c" stroke-width="3"/>
+        <rect id="bk-CB-F3" x="336" y="308" width="28" height="24" rx="2" fill="#0b1420" stroke="#5a6b7b" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <text id="lb-CB-F3" x="390" y="324" fill="#5f7386" font-size="10" font-family="monospace">CB-F3 ?</text>
+        <line id="f3b" x1="350" y1="332" x2="350" y2="366" stroke="#31465c" stroke-width="3"/>
+        <text x="350" y="382" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">Feeder 3</text>
+        <!-- alarm banner -->
+        <rect x="30" y="398" width="400" height="20" rx="4" fill="#0b1420" stroke="#243447"/>
+        <text id="alarmtext" x="230" y="412" fill="#5f7386" font-size="11" font-family="monospace" text-anchor="middle">not commissioned</text>
+      </svg>
+      <div class="legend">
+        <span><i class="sw" style="background:#37c26a"></i>live</span>
+        <span><i class="sw" style="background:#0b1420;border:1px solid #5a6b7b"></i>open</span>
+        <span><i class="sw" style="background:#5a6b7b"></i>invalid</span>
+        <span><i class="sw" style="background:#0b1420;border:1px dashed #5a6b7b"></i>no data</span>
+      </div>
+      <div class="gauges" id="gauges"></div>
+      <div class="sys" id="sys"></div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button data-tab="tasks" class="active">Tasks</button>
+        <button data-tab="order">Work order</button>
+        <button data-tab="config">Config</button>
+      </div>
+      <div id="tasks" class="tabpane active">
+        <div id="tasklist"></div>
+        <div class="accept">
+          <button class="primary" id="runacc">Run acceptance test</button>
+          <button id="failsync">Fail synchrocheck</button>
+          <button class="ghost" id="clearacc">Clear</button>
+        </div>
+        <div class="aresult" id="accresult"></div>
+      </div>
+      <div id="order" class="tabpane"><div class="spec" id="specbody"></div></div>
+      <div id="config" class="tabpane">
+        <p style="font-size:12px;color:var(--tx2);margin:0 0 8px">Complete the config (JS object; comments allowed), then Apply. Note the <b>variations</b> vs Lab 1 — read the Work order tab.</p>
+        <textarea id="editor" spellcheck="false"></textarea>
+        <div class="editbar">
+          <button class="primary" id="apply">Apply config</button>
+          <button id="resetcfg">Reset to skeleton</button>
+          <button class="ghost" id="reveal">Reveal answer (instructor)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Console — cfg.* to configure, sim.* once commissioned</h2>
+    <div class="cout" id="cout"></div>
+    <div class="cin"><span>&gt;</span><input id="cinput" autocomplete="off" spellcheck="false"
+      placeholder="e.g.  cfg.show()   ·   cfg.interlock('CB-Tx',[['CB-A','CB-B']])   ·   sim.setSync(false)"></div>
+  </div>
+
+  <div class="foot">Kingsferry 66/11 kV · dual incomers · bus coupler with synchrocheck · OR-interlocks · a fresh commissioning challenge</div>
+</div>
+
+<script>
+"use strict";
+const C={green:'#37c26a',red:'#e5484d',amber:'#e0a73b',grey:'#5a6b7b',dead:'#31465c',open:'#0b1420',blue:'#4a9be0'};
+
+const S={
+  running:true,tick:0,syncOK:true,
+  ieds:{IEDA:{online:true},IEDB:{online:true},IEDC:{online:true},IEDTX:{online:true},IEDF1:{online:true},IEDF2:{online:true},IEDF3:{online:true}},
+  breakers:{
+    'CB-A' :{ied:'IEDA', bay:'66 kV Incomer A',pos:'closed',loc:false,ref:'IEDACTRL/XCBR1.Pos'},
+    'CB-B' :{ied:'IEDB', bay:'66 kV Incomer B',pos:'open',  loc:false,ref:'IEDBCTRL/XCBR1.Pos'},
+    'CB-C' :{ied:'IEDC', bay:'66 kV Bus Coupler',pos:'closed',loc:false,ref:'IEDCCTRL/XCBR1.Pos'},
+    'CB-Tx':{ied:'IEDTX',bay:'Transformer',   pos:'closed',loc:false,ref:'IEDTXCTRL/XCBR1.Pos'},
+    'CB-F1':{ied:'IEDF1',bay:'Feeder 1',      pos:'closed',loc:false,ref:'IEDF1CTRL/XCBR1.Pos'},
+    'CB-F2':{ied:'IEDF2',bay:'Feeder 2',      pos:'closed',loc:false,ref:'IEDF2CTRL/XCBR1.Pos'},
+    'CB-F3':{ied:'IEDF3',bay:'Feeder 3',      pos:'open',  loc:false,ref:'IEDF3CTRL/XCBR1.Pos'}
+  },
+  meas:{
+    V66 :{ied:'IEDA',label:'66 kV V',unit:'kV',val:66,base:66,db:0.3,rep:66,ref:'IEDAMEAS/MMXU1.PhV'},
+    IA  :{ied:'IEDA',label:'Inc A I',unit:'A', val:20,base:20,db:2, rep:20,ref:'IEDAMEAS/MMXU1.A'},
+    IB  :{ied:'IEDB',label:'Inc B I',unit:'A', val:0, base:0, db:2, rep:0, ref:'IEDBMEAS/MMXU1.A'},
+    Vbus:{ied:'IEDTX',label:'11 kV V',unit:'kV',val:11,base:11,db:0.1,rep:11,ref:'IEDTXMEAS/MMXU2.PhV'},
+    tap :{ied:'IEDTX',label:'Tap pos',unit:'', val:5, base:5, db:0, rep:5, ref:'IEDTXCTRL/YLTC1.Pos'},
+    IF1 :{ied:'IEDF1',label:'F1 I',   unit:'A', val:70,base:70,db:2, rep:70,ref:'IEDF1MEAS/MMXU1.A'},
+    IF2 :{ied:'IEDF2',label:'F2 I',   unit:'A', val:55,base:55,db:2, rep:55,ref:'IEDF2MEAS/MMXU1.A'},
+    IF3 :{ied:'IEDF3',label:'F3 I',   unit:'A', val:0, base:0, db:2, rep:0, ref:'IEDF3MEAS/MMXU1.A'},
+    Wh  :{ied:'IEDA',label:'Import',  unit:'kWh',val:2000,base:2000,db:0,rep:2000,ref:'IEDAMEAS/MMTR1.SupWh'},
+    Vdev:{ied:'IEDTX',label:'Volt reg',unit:'%', val:0, base:0, db:0.2,rep:0, ref:'IEDTXCTRL/ATCC1.Vdev'},
+    OilT:{ied:'IEDTX',label:'Oil temp',unit:'°C',val:40,base:40,db:1,  rep:40,ref:'IEDTXSENS/STMP1.Tmp'},
+    WndT:{ied:'IEDTX',label:'Winding T',unit:'°C',val:52,base:52,db:1, rep:52,ref:'IEDTXSENS/STMP2.Tmp'},
+    AmbT:{ied:'IEDTX',label:'Ambient T',unit:'°C',val:20,base:20,db:0.5,rep:20,ref:'IEDTXSENS/STMP3.Tmp'},
+    OilL:{ied:'IEDTX',label:'Oil level',unit:'%', val:88,base:88,db:0.5,rep:88,ref:'IEDTXSENS/SIML1.LevSt'}
+  },
+  loads:{F1:70,F2:55,F3:40},
+  alarms:{
+    'TR-A' :{ied:'IEDA', label:'Incomer A trip', val:false,ref:'IEDAPROT/PTRC1.Tr'},
+    'TR-B' :{ied:'IEDB', label:'Incomer B trip', val:false,ref:'IEDBPROT/PTRC1.Tr'},
+    'TR-TX':{ied:'IEDTX',label:'Transformer trip',val:false,ref:'IEDTXPROT/PTRC1.Tr'},
+    'BUCH' :{ied:'IEDTX',label:'Buchholz',       val:false,ref:'IEDTXPROT/GGIO1.Ind1'},
+    'OILHI':{ied:'IEDTX',label:'Oil temp high',  val:false,ref:'IEDTXSENS/STMP1.Alm'},
+    'TR-F1':{ied:'IEDF1',label:'Feeder 1 trip',  val:false,ref:'IEDF1PROT/PTRC1.Tr'},
+    'TR-F2':{ied:'IEDF2',label:'Feeder 2 trip',  val:false,ref:'IEDF2PROT/PTRC1.Tr'},
+    'TR-F3':{ied:'IEDF3',label:'Feeder 3 trip',  val:false,ref:'IEDF3PROT/PTRC1.Tr'}
+  }
+};
+const CFG={datasets:{},rcbs:{},gateway:false,map:{},control:{},interlock:{},synchrocheck:[]};
+
+const $=s=>document.querySelector(s);
+const consoleLog=[];
+function cprint(t,cls){consoleLog.push({t,cls:cls||'t-info'});const el=$('#cout');el.innerHTML=consoleLog.slice(-140).map(c=>'<div class="'+c.cls+'">'+esc(c.t)+'</div>').join('');el.scrollTop=el.scrollHeight;}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+const BK=['CB-A','CB-B','CB-C','CB-Tx','CB-F1','CB-F2','CB-F3'];
+const ANALOG=['V66','IA','IB','Vbus','Vdev','IF1','IF2','IF3','tap','OilT','WndT','AmbT','OilL'];
+const ALS=['TR-A','TR-B','TR-TX','BUCH','TR-F1','TR-F2','TR-F3','OILHI'];
+
+function pObj(k){return S.breakers[k]||S.meas[k]||S.alarms[k]||null;}
+function datasetOf(key){for(const dn in CFG.datasets){if((CFG.datasets[dn]||[]).includes(key))return dn;}return null;}
+function rcbEnabledFor(ds){return Object.values(CFG.rcbs).some(r=>r&&r.dataset===ds);}
+function reported(key){if(!CFG.gateway)return false;const ds=datasetOf(key);return ds?rcbEnabledFor(ds):false;}
+function qOfKey(k){const p=pObj(k);if(!p)return 'invalid';return S.ieds[p.ied].online?'good':'invalid';}
+function qColor(x){return x==='good'?C.green:x==='invalid'?C.grey:x==='questionable'?C.amber:C.red;}
+
+function energ(){
+  const cl=k=>S.breakers[k].pos==='closed'&&S.ieds[S.breakers[k].ied].online;
+  const sA=cl('CB-A'),sB=cl('CB-B'),cpl=cl('CB-C');
+  const busA=sA||(cpl&&sB), busB=sB||(cpl&&sA);
+  const txhv=busA, e11=txhv&&cl('CB-Tx');
+  const f1=e11&&cl('CB-F1'),f2=e11&&cl('CB-F2'),f3=e11&&cl('CB-F3');
+  return {sA,sB,cpl,busA,busB,txhv,e11,f1,f2,f3};
+}
+const RATED11=180;
+function recompute(){
+  const E=energ();
+  S.meas.V66.base=(E.busA||E.busB)?66:0;
+  const dev=(S.meas.tap.base-5)*1.5;
+  S.meas.Vdev.base=E.e11?dev:0;
+  S.meas.Vbus.base=E.e11?11*(1+dev/100):0;
+  S.meas.IF1.base=E.f1?S.loads.F1:0; S.meas.IF2.base=E.f2?S.loads.F2:0; S.meas.IF3.base=E.f3?S.loads.F3:0;
+  const l11=(E.f1?S.loads.F1:0)+(E.f2?S.loads.F2:0)+(E.f3?S.loads.F3:0);
+  const ref66=l11*11/66;
+  S.meas.IA.base=E.sA?ref66:0;
+  S.meas.IB.base=(E.sB&&!E.sA)?ref66:0;
+  const lf=Math.min(1.6,l11/RATED11), amb=S.meas.AmbT.base;
+  S.meas.OilT.base=E.e11?amb+45*lf*lf:amb;
+  S.meas.WndT.base=E.e11?S.meas.OilT.base+22*lf+6:amb;
+  S.meas.OilL.base=90-0.15*(S.meas.OilT.base-40);
+}
+function fmt(m){return (m.unit==='A'?Math.round(m.val):m.unit==='kWh'?Math.round(m.val):m.val.toFixed(m.unit==='kV'?1:0))+(m.unit?(' '+m.unit):'');}
+
+const reportLog=[];
+function report(pt,key,value,reason){
+  const rcb=Object.keys(CFG.rcbs).find(n=>CFG.rcbs[n].dataset===datasetOf(key))||'rcb';
+  reportLog.unshift({t:stamp(),rcb,src:pt.ref,val:value,q:qOfKey(key),reason});
+  if(reportLog.length>60)reportLog.pop();
+}
+function stamp(){return new Date().toISOString().substr(11,12);}
+
+function findBk(id){id=String(id).toUpperCase().replace(/\s/g,'');
+  const m={A:'CB-A',B:'CB-B',C:'CB-C',TX:'CB-Tx',F1:'CB-F1',F2:'CB-F2',F3:'CB-F3','CB-A':'CB-A','CB-B':'CB-B','CB-C':'CB-C','CB-TX':'CB-Tx','CB-F1':'CB-F1','CB-F2':'CB-F2','CB-F3':'CB-F3'};
+  return m[id]||null;}
+function operate(cbId,action,source){
+  source=source||'console';const key=findBk(cbId);if(!key){cprint('unknown breaker '+cbId,'t-rej');return false;}
+  const bk=S.breakers[key];
+  if(!CFG.control[key]){cprint(`operate ${key}: no control mapping`,'t-rej');return false;}
+  if(!S.ieds[bk.ied].online){cprint(`${key}: ${bk.ied} offline`,'t-rej');return false;}
+  if(source!=='protection'&&source!=='test'&&bk.loc){cprint(`${key}: bay in LOCAL`,'t-rej');return false;}
+  if(action==='close'){
+    if((CFG.synchrocheck||[]).includes(key)&&!S.syncOK){cprint(`${key}: synchrocheck not satisfied`,'t-rej');return false;}
+    const reqs=CFG.interlock[key]||[];
+    for(const r of reqs){
+      if(Array.isArray(r)){ if(!r.some(x=>S.breakers[x]&&S.breakers[x].pos==='closed')){cprint(`${key}: interlock — need one of ${r.join('/')} closed`,'t-rej');return false;} }
+      else if(S.breakers[r]&&S.breakers[r].pos!=='closed'){cprint(`${key}: interlock — needs ${r} closed`,'t-rej');return false;}
+    }
+  }
+  if((action==='close'&&bk.pos==='closed')||(action==='open'&&bk.pos==='open'))return true;
+  bk.pos=action==='close'?'closed':'open';
+  if(reported(key))report(bk,key,bk.pos.toUpperCase(),'dchg');
+  recompute();render();return true;
+}
+function setOnline(ied,on){ied=ied.toUpperCase();if(!S.ieds[ied])return;S.ieds[ied].online=on;recompute();render();}
+
+function tick(){
+  if(!S.running)return;S.tick++;const E=energ();
+  for(const k in S.meas){const m=S.meas[k];if(!S.ieds[m.ied].online)continue;
+    let t=m.base;
+    if((k==='IA'||k==='IB'||k.charAt(0)==='I')&&t>0)t+=(Math.random()-0.5)*Math.max(2,t*0.03);
+    if((k==='V66'||k==='Vbus')&&t>0)t+=(Math.random()-0.5)*0.09;
+    if((k==='OilT'||k==='WndT'||k==='AmbT')&&t>0)t+=(Math.random()-0.5)*0.3;
+    if(k==='OilT'||k==='WndT')m.val=m.val+(t-m.val)*0.15; else m.val=t<0?0:t;
+    if(k==='Wh'&&(E.busA||E.busB)){m.val=m.base=m.base+0.5;}
+    if(reported(k)&&m.db>0&&Math.abs(m.val-m.rep)>=m.db){m.rep=m.val;report(m,k,fmt(m),'dchg');}
+  }
+  if(S.ieds.IEDTX.online){const hot=S.meas.OilT.val>75;if(hot!==S.alarms.OILHI.val){S.alarms.OILHI.val=hot;if(reported('OILHI'))report(S.alarms.OILHI,'OILHI',hot?'SET':'RESET','dchg');render();}}
+  renderGauges();renderSys();
+}
+
+function bkStyle(key){const bk=S.breakers[key];
+  if(!reported(key))return{fill:C.open,stroke:C.grey,dash:'3 3',label:key+' ?',lc:C.grey};
+  if(!S.ieds[bk.ied].online)return{fill:C.grey,stroke:C.grey,dash:'',label:key+' INV',lc:C.grey};
+  return bk.pos==='closed'?{fill:C.green,stroke:C.green,dash:'',label:key,lc:'#c7d2dd'}:{fill:C.open,stroke:C.grey,dash:'',label:key+' O',lc:'#c7d2dd'};
+}
+function render(){
+  for(const key in S.breakers){const el=document.getElementById('bk-'+key),lb=document.getElementById('lb-'+key),st=bkStyle(key);
+    el.setAttribute('fill',st.fill);el.setAttribute('stroke',st.stroke);el.setAttribute('stroke-dasharray',st.dash);
+    if(lb){lb.textContent=st.label+(S.breakers[key].loc?' ⊘':'');lb.setAttribute('fill',st.lc);}}
+  const E=energ();
+  const setLn=(id,live,vis)=>{const e=document.getElementById(id);if(!e)return;e.setAttribute('stroke',!vis?C.dead:(live?C.green:C.dead));};
+  setLn('lnA1',E.sA,reported('CB-A'));setLn('lnA2',E.sA,reported('CB-A'));
+  setLn('lnB1',E.sB,reported('CB-B'));setLn('lnB2',E.sB,reported('CB-B'));
+  setLn('busL',E.busA,reported('CB-A'));setLn('busR',E.busB,reported('CB-B'));
+  setLn('lntap',E.busA,reported('CB-Tx'));
+  document.getElementById('tx-a').setAttribute('stroke',(reported('CB-Tx')&&E.busA)?C.green:C.dead);
+  document.getElementById('tx-b').setAttribute('stroke',(reported('CB-Tx')&&E.e11)?C.green:C.dead);
+  setLn('lntx1',E.busA,reported('CB-Tx'));setLn('lntxbus',E.e11,reported('CB-Tx'));
+  setLn('bus11',E.e11,reported('CB-Tx'));
+  setLn('f1a',E.e11,reported('CB-F1'));setLn('f1b',E.f1,reported('CB-F1'));
+  setLn('f2a',E.e11,reported('CB-F2'));setLn('f2b',E.f2,reported('CB-F2'));
+  setLn('f3a',E.e11,reported('CB-F3'));setLn('f3b',E.f3,reported('CB-F3'));
+  const at=document.getElementById('alarmtext');
+  const av=Object.keys(S.alarms).some(k=>reported(k));
+  if(!av){at.textContent='not commissioned';at.setAttribute('fill',C.grey);}
+  else{const a=Object.entries(S.alarms).filter(([k,x])=>x.val&&reported(k)&&S.ieds[x.ied].online).map(([k,x])=>x.label);
+    if(a.length){at.textContent='⚠ '+a.join('  ·  ');at.setAttribute('fill',C.red);}else{at.textContent='No active alarms';at.setAttribute('fill',C.green);}}
+  renderGauges();renderSys();
+}
+function renderGauges(){
+  const order=['V66','IA','IB','Vbus','Vdev','tap','IF1','IF2','IF3','Wh','OilT','WndT','AmbT','OilL'];
+  $('#gauges').innerHTML=order.map(k=>{const m=S.meas[k];
+    if(!reported(k))return `<div class="gauge"><div class="lbl">${m.label}</div><div class="val" style="color:var(--tx3)"><span class="qdot" style="background:#31465c"></span>· · ·</div></div>`;
+    const qq=qOfKey(k),shown=qq==='invalid'?'—':fmt(m);
+    return `<div class="gauge"><div class="lbl">${m.label}</div><div class="val"><span class="qdot" style="background:${qColor(qq)}"></span>${shown}</div></div>`;
+  }).join('');
+}
+function renderSys(){
+  const E=energ();const n=tasks.filter(t=>t.check().pass).length;
+  $('#sys').innerHTML=
+    `<span>reports: <b style="color:${reportLog.length?C.green:C.grey}">${reportLog.length}</b></span>`+
+    `<span>66 kV bus: <b style="color:${(reported('CB-A')||reported('CB-B'))?((E.busA||E.busB)?C.green:C.grey):C.grey}">${(reported('CB-A')||reported('CB-B'))?((E.busA||E.busB)?'LIVE':'DEAD'):'—'}</b></span>`+
+    `<span>synchrocheck: <b style="color:${S.syncOK?C.green:C.amber}">${S.syncOK?'OK':'BLOCK'}</b></span>`+
+    `<span>tasks: <b style="color:${n===10?C.green:C.amber}">${n}/10</b></span>`;
+}
+
+function has(a,items){a=a||[];return items.every(i=>a.includes(i));}
+function sameSet(a,items){a=a||[];return a.length===items.length&&items.every(i=>a.includes(i));}
+function orGroupHas(arr,members){arr=arr||[];return arr.some(e=>Array.isArray(e)&&members.every(m=>e.includes(m)));}
+
+const tasks=[
+  {id:1,title:'Status dataset (7 breakers)',hint:'DS_Status = all seven breaker keys.',
+   check(){const d=CFG.datasets.DS_Status;if(!d)return{pass:false,msg:'no DS_Status'};return sameSet(d,BK)?{pass:true,msg:'7 breaker positions grouped'}:{pass:false,msg:'must be exactly '+BK.join(', ')};}},
+  {id:2,title:'Buffered status report',hint:'brcbStatus buffered on DS_Status, dchg.',
+   check(){const r=CFG.rcbs.brcbStatus;if(!r||r.dataset!=='DS_Status')return{pass:false,msg:'brcbStatus on DS_Status required'};if(r.buffered!==true)return{pass:false,msg:'must be buffered'};return has(r.trg,['dchg'])?{pass:true,msg:'buffered, dchg'}:{pass:false,msg:"trg needs 'dchg'"};}},
+  {id:3,title:'Measurements + deadband',hint:'DS_Meas of 8 analogues; urcbMeas unbuffered, deadband>0.',
+   check(){if(!has(CFG.datasets.DS_Meas,ANALOG))return{pass:false,msg:'DS_Meas needs the analogues incl. Vdev, OilT, WndT, AmbT, OilL'};const r=CFG.rcbs.urcbMeas;if(!r||r.dataset!=='DS_Meas')return{pass:false,msg:'urcbMeas on DS_Meas required'};if(r.buffered!==false)return{pass:false,msg:'analogues → unbuffered'};return r.deadband>0?{pass:true,msg:'unbuffered, deadband='+r.deadband}:{pass:false,msg:'set deadband>0'};}},
+  {id:4,title:'Alarms dataset + report',hint:'DS_Alarms of 7 alarms; brcbAlarms buffered.',
+   check(){if(!has(CFG.datasets.DS_Alarms,ALS))return{pass:false,msg:'DS_Alarms needs the 8 trip/alarm points (incl. OILHI)'};const r=CFG.rcbs.brcbAlarms;if(!r||r.dataset!=='DS_Alarms')return{pass:false,msg:'brcbAlarms on DS_Alarms required'};return r.buffered===true?{pass:true,msg:'buffered alarms'}:{pass:false,msg:'must be buffered'};}},
+  {id:5,title:'Enable the gateway',hint:'gateway:true after datasets & RCBs.',
+   check(){return CFG.gateway===true?{pass:true,msg:'commissioned — reports flowing'}:{pass:false,msg:'set gateway:true'};}},
+  {id:6,title:'104 mapping (band 2001–2007)',hint:'Each breaker a unique IOA in 2001–2007 — note the different band!',
+   check(){const io=BK.map(k=>CFG.map[k]&&CFG.map[k].ioa);if(io.some(x=>typeof x!=='number'))return{pass:false,msg:'every breaker needs map[cb].ioa'};if(io.some(x=>x<2001||x>2007))return{pass:false,msg:'IOAs belong in 2001–2007 (not 1001!)'};return new Set(io).size===7?{pass:true,msg:'7 unique IOAs'}:{pass:false,msg:'IOAs must be unique'};}},
+  {id:7,title:'OPC nodes',hint:'Each breaker an OPC node referencing its IED.',
+   check(){for(const k of BK){const o=CFG.map[k]&&CFG.map[k].opc,ied=S.breakers[k].ied;if(!o||typeof o!=='string')return{pass:false,msg:'map['+k+'].opc missing'};if(!o.includes(ied))return{pass:false,msg:'map['+k+'].opc should reference '+ied};}return{pass:true,msg:'7 OPC nodes exposed'};}},
+  {id:8,title:'Control (SBO) on all 7',hint:'Each breaker → CSWI, model sbo…',
+   check(){for(const k of BK){const c=CFG.control[k];if(!c||!c.cswi)return{pass:false,msg:'control['+k+'].cswi missing'};if(!/^sbo/.test(String(c.model||'')))return{pass:false,msg:'control['+k+'].model should be sbo…'};}return{pass:true,msg:'7 breakers under SBO'};}},
+  {id:9,title:'Interlocks — OR-group + feeders',hint:'CB-Tx needs an OR-group [["CB-A","CB-B"]]; each feeder needs CB-Tx.',
+   check(){if(!orGroupHas(CFG.interlock['CB-Tx'],['CB-A','CB-B']))return{pass:false,msg:'CB-Tx must require at least one of A/B → [["CB-A","CB-B"]]'};for(const f of ['CB-F1','CB-F2','CB-F3'])if(!has(CFG.interlock[f],['CB-Tx']))return{pass:false,msg:f+' must require CB-Tx'};return{pass:true,msg:'OR-source interlock + feeder interlocks set'};}},
+  {id:10,title:'Synchrocheck on the coupler',hint:'synchrocheck must include CB-C.',
+   check(){return (CFG.synchrocheck||[]).includes('CB-C')?{pass:true,msg:'CB-C close gated by synchrocheck'}:{pass:false,msg:'add "CB-C" to synchrocheck'};}}
+];
+function renderTasks(){
+  $('#tasklist').innerHTML=tasks.map(t=>{const r=t.check();
+    return `<div class="task ${r.pass?'pass':'fail'}"><div class="th"><span class="mark ${r.pass?'p':'f'}">${r.pass?'✓':'○'}</span><b>Task ${t.id}.</b> ${esc(t.title)}</div><div class="msg ${r.pass?'':'bad'}">${esc(r.pass?r.msg:(r.msg+'  ·  hint: '+t.hint))}</div></div>`;
+  }).join('');
+  const n=tasks.filter(t=>t.check().pass).length;const b=$('#badge');
+  b.textContent=n+' / 10 configured'+(commissioned()?' · COMMISSIONED':'');b.classList.toggle('done',commissioned());
+}
+function commissioned(){return tasks.every(t=>t.check().pass);}
+
+function acceptance(){
+  const out=[];const push=(n,ok)=>out.push({name:n,ok});
+  if(!tasks.every(t=>t.check().pass)){$('#accresult').innerHTML='<div style="color:'+C.amber+'">Complete tasks 1–10 (all ✓) first.</div>';return;}
+  const snap=JSON.stringify({b:Object.fromEntries(Object.entries(S.breakers).map(([k,v])=>[k,v.pos])),o:Object.fromEntries(Object.entries(S.ieds).map(([k,v])=>[k,v.online])),sync:S.syncOK});
+  operate('CB-F1','open','test');push('T-01 status reported',reported('CB-A')&&S.breakers['CB-F1'].pos==='open');operate('CB-F1','close','test');
+  push('T-02 measurements reported',reported('IF1'));
+  push('T-03 control operates plant',operate('CB-F2','open','test')===true);operate('CB-F2','close','test');
+  // OR-interlock: open both incomers, closing CB-Tx must fail
+  operate('CB-Tx','open','test');operate('CB-A','open','test');operate('CB-B','open','test');
+  const orBlocked=operate('CB-Tx','close','test')===false;
+  operate('CB-A','close','test');const orAllowed=operate('CB-Tx','close','test')===true;
+  push('T-04 OR-interlock blocks then allows',orBlocked&&orAllowed);
+  // synchrocheck on coupler
+  operate('CB-C','open','test');S.syncOK=false;const syncBlocked=operate('CB-C','close','test')===false;
+  S.syncOK=true;const syncAllowed=operate('CB-C','close','test')===true;
+  push('T-05 synchrocheck gates coupler close',syncBlocked&&syncAllowed);
+  setOnline('IEDF1',false);push('T-06 quality invalid on IED loss',qOfKey('CB-F1')==='invalid');setOnline('IEDF1',true);
+  push('T-07 alarm path configured',reported('TR-TX'));
+  const sn=JSON.parse(snap);for(const k in sn.b)S.breakers[k].pos=sn.b[k];for(const k in sn.o)S.ieds[k].online=sn.o[k];S.syncOK=sn.sync;recompute();render();
+  const p=out.filter(o=>o.ok).length;
+  $('#accresult').innerHTML=out.map(o=>`<div style="color:${o.ok?C.green:C.red}">${o.ok?'PASS':'FAIL'}  ${esc(o.name)}</div>`).join('')+`<div style="margin-top:6px;color:${p===out.length?C.green:C.amber}">${p}/${out.length} — ${p===out.length?'ACCEPTED. Kingsferry is commissioned. ✓':'not yet — review failures'}</div>`;
+}
+
+function applyConfig(text){
+  let obj;try{obj=(new Function('return ('+text+')'))();}catch(e){cprint('config parse error: '+e.message,'t-rej');return;}
+  if(!obj||typeof obj!=='object'){cprint('config must be an object','t-rej');return;}
+  CFG.datasets=obj.datasets||{};CFG.rcbs=obj.rcbs||{};CFG.gateway=!!obj.gateway;CFG.map=obj.map||{};CFG.control=obj.control||{};CFG.interlock=obj.interlock||{};CFG.synchrocheck=obj.synchrocheck||[];
+  cprint('config applied','t-ok');refresh();
+}
+function refresh(){recompute();render();renderTasks();}
+
+const cfg={
+  dataset(n,keys){CFG.datasets[n]=keys;cprint('dataset '+n+' set','t-ok');refresh();},
+  rcb(n,spec){CFG.rcbs[n]=spec;cprint('rcb '+n+' set','t-ok');refresh();},
+  enableGateway(v){CFG.gateway=v!==false;cprint('gateway '+(CFG.gateway?'enabled':'disabled'),'t-ok');refresh();},
+  map(cb,spec){CFG.map[findBk(cb)||cb]=spec;cprint('map '+cb+' set','t-ok');refresh();},
+  control(cb,spec){CFG.control[findBk(cb)||cb]=spec;cprint('control '+cb+' set','t-ok');refresh();},
+  interlock(cb,requires){CFG.interlock[findBk(cb)||cb]=requires;cprint('interlock '+cb+' set','t-ok');refresh();},
+  synccheck(list){CFG.synchrocheck=[].concat(list);cprint('synchrocheck set','t-ok');refresh();},
+  show(){cprint(JSON.stringify(CFG,null,1),'t-info');return CFG;},
+  reset(){CFG.datasets={};CFG.rcbs={};CFG.gateway=false;CFG.map={};CFG.control={};CFG.interlock={};CFG.synchrocheck=[];cprint('config cleared','t-info');refresh();}
+};
+window.cfg=cfg;
+window.sim={operate,disconnect:i=>setOnline(i,false),connect:i=>setOnline(i,true),
+  setSync:v=>{S.syncOK=v!==false;cprint('synchrocheck '+(S.syncOK?'OK':'BLOCKED'),S.syncOK?'t-ok':'t-rej');render();},
+  trip:f=>{const m={A:['TR-A','CB-A'],B:['TR-B','CB-B'],TX:['TR-TX','CB-Tx'],F1:['TR-F1','CB-F1'],F2:['TR-F2','CB-F2'],F3:['TR-F3','CB-F3']}[String(f).toUpperCase()];if(!m)return;const[al,cb]=m;S.alarms[al].val=true;if(reported(al))report(S.alarms[al],al,'SET','dchg');setTimeout(()=>operate(cb,'open','protection'),50);render();},
+  setLoad:(f,a)=>{const k=String(f).toUpperCase();if(S.loads[k]!=null){S.loads[k]=+a;recompute();render();}},state:S,energ,cfg};
+
+function exec(raw){const line=raw.trim();if(!line)return;cprint('> '+line,'t-info');
+  if(line[0]==='>'){try{const r=eval(line.slice(1));if(r!==undefined)cprint(typeof r==='object'?JSON.stringify(r):String(r),'t-ok');}catch(e){cprint('JS error: '+e.message,'t-rej');}return;}
+  try{const r=eval(line);if(r!==undefined&&typeof r!=='object')cprint(String(r),'t-ok');}catch(e){cprint('error: '+e.message,'t-rej');}}
+$('#cinput').addEventListener('keydown',e=>{if(e.key==='Enter'){exec(e.target.value);e.target.value='';}});
+
+function renderSpec(){
+  const row=(k,ref,ied)=>`<tr><td class="k">${k}</td><td><code>${ref}</code></td><td>${ied}</td></tr>`;
+  const b=BK.map(k=>row(k,S.breakers[k].ref,S.breakers[k].ied)).join('');
+  const m=ANALOG.concat(['Wh']).map(k=>row(k,S.meas[k].ref,S.meas[k].ied)).join('');
+  const a=ALS.map(k=>row(k,S.alarms[k].ref,S.alarms[k].ied)).join('');
+  $('#specbody').innerHTML=`
+    <p>Commission Kingsferry — a busier 66/11 kV station. Same config shape as Lab 1, but read the <b>variations</b> carefully.</p>
+    <h3>Breakers</h3><table><tr><th>key</th><th>61850 reference</th><th>IED</th></tr>${b}</table>
+    <h3>Measurements</h3><table><tr><th>key</th><th>61850 reference</th><th>IED</th></tr>${m}</table>
+    <h3>Alarms</h3><table><tr><th>key</th><th>61850 reference</th><th>IED</th></tr>${a}</table>
+    <h3>Variations vs Lab 1</h3>
+    <p>• <b>Seven</b> breakers incl. two incomers (A, B) and a bus <b>coupler</b> (C).<br>
+       • Breaker IOA band is <b>2001–2007</b> (not 1001–1004).<br>
+       • <b>OR-interlock:</b> the transformer needs <b>at least one</b> incomer — write it as a nested array: <code>"CB-Tx":[["CB-A","CB-B"]]</code>.<br>
+       • Feeders need <code>CB-Tx</code> closed (plain string, AND-style).<br>
+       • <b>Synchrocheck:</b> the coupler <code>CB-C</code> may only close when in step — add it to <code>synchrocheck:["CB-C"]</code>.<br>
+       • Control model still <b>sbo-with-enhanced-security</b>; buffered status/alarms, unbuffered analogues with a deadband.</p>`;
+}
+
+const SKELETON=`{
+  // Kingsferry 66/11 kV — reference points by key (Work order tab).
+  datasets: {
+    DS_Status: ["CB-A", "CB-B" /* TODO: C, Tx, F1, F2, F3 */],
+    DS_Meas:   [ /* TODO: V66,IA,IB,Vbus,Vdev,IF1,IF2,IF3,tap,OilT,WndT,AmbT,OilL */ ],
+    DS_Alarms: [ /* TODO: 8 alarms incl. OILHI */ ]
+  },
+  rcbs: {
+    brcbStatus: { dataset: "DS_Status", buffered: true, trg: ["dchg","qchg"] }
+    // TODO: urcbMeas (unbuffered + deadband) and brcbAlarms (buffered)
+  },
+  gateway: false,   // TODO: enable once datasets + RCBs are done
+
+  map: {
+    // TODO: IOAs in 2001–2007 (note the band!) + OPC nodes, e.g.
+    // "CB-A": { ioa: 2001, opc: "Kingsferry.IEDA.CTRL.XCBR1.Pos.stVal" },
+  },
+  control: {
+    // TODO: each breaker → its CSWI, sbo model
+  },
+  interlock: {
+    // TODO: OR-group for the transformer + feeders need CB-Tx, e.g.
+    // "CB-Tx": [["CB-A","CB-B"]], "CB-F1": ["CB-Tx"],
+  },
+  synchrocheck: [ /* TODO: which breaker needs a synchrocheck? */ ]
+}`;
+const ANSWER=`{
+  datasets: {
+    DS_Status: ["CB-A","CB-B","CB-C","CB-Tx","CB-F1","CB-F2","CB-F3"],
+    DS_Meas:   ["V66","IA","IB","Vbus","Vdev","IF1","IF2","IF3","tap","OilT","WndT","AmbT","OilL"],
+    DS_Alarms: ["TR-A","TR-B","TR-TX","BUCH","TR-F1","TR-F2","TR-F3","OILHI"]
+  },
+  rcbs: {
+    brcbStatus: { dataset:"DS_Status", buffered:true,  trg:["dchg","qchg"] },
+    urcbMeas:   { dataset:"DS_Meas",   buffered:false, trg:["dchg"], deadband:2 },
+    brcbAlarms: { dataset:"DS_Alarms", buffered:true,  trg:["dchg","qchg"] }
+  },
+  gateway: true,
+  map: {
+    "CB-A":  { ioa:2001, opc:"Kingsferry.IEDA.CTRL.XCBR1.Pos.stVal" },
+    "CB-B":  { ioa:2002, opc:"Kingsferry.IEDB.CTRL.XCBR1.Pos.stVal" },
+    "CB-C":  { ioa:2003, opc:"Kingsferry.IEDC.CTRL.XCBR1.Pos.stVal" },
+    "CB-Tx": { ioa:2004, opc:"Kingsferry.IEDTX.CTRL.XCBR1.Pos.stVal" },
+    "CB-F1": { ioa:2005, opc:"Kingsferry.IEDF1.CTRL.XCBR1.Pos.stVal" },
+    "CB-F2": { ioa:2006, opc:"Kingsferry.IEDF2.CTRL.XCBR1.Pos.stVal" },
+    "CB-F3": { ioa:2007, opc:"Kingsferry.IEDF3.CTRL.XCBR1.Pos.stVal" }
+  },
+  control: {
+    "CB-A":  { cswi:"IEDACTRL/CSWI1",  model:"sbo-with-enhanced-security" },
+    "CB-B":  { cswi:"IEDBCTRL/CSWI1",  model:"sbo-with-enhanced-security" },
+    "CB-C":  { cswi:"IEDCCTRL/CSWI1",  model:"sbo-with-enhanced-security" },
+    "CB-Tx": { cswi:"IEDTXCTRL/CSWI1", model:"sbo-with-enhanced-security" },
+    "CB-F1": { cswi:"IEDF1CTRL/CSWI1", model:"sbo-with-enhanced-security" },
+    "CB-F2": { cswi:"IEDF2CTRL/CSWI1", model:"sbo-with-enhanced-security" },
+    "CB-F3": { cswi:"IEDF3CTRL/CSWI1", model:"sbo-with-enhanced-security" }
+  },
+  interlock: {
+    "CB-Tx": [["CB-A","CB-B"]],
+    "CB-F1": ["CB-Tx"], "CB-F2": ["CB-Tx"], "CB-F3": ["CB-Tx"]
+  },
+  synchrocheck: ["CB-C"]
+}`;
+
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');});
+$('#apply').addEventListener('click',()=>applyConfig($('#editor').value));
+$('#resetcfg').addEventListener('click',()=>{$('#editor').value=SKELETON;cfg.reset();});
+$('#reveal').addEventListener('click',()=>{$('#editor').value=ANSWER;cprint('answer loaded — press Apply config','t-info');});
+$('#runacc').addEventListener('click',acceptance);
+$('#failsync').addEventListener('click',()=>{S.syncOK=false;cprint('synchrocheck BLOCKED — try closing CB-C now','t-rej');render();});
+$('#clearacc').addEventListener('click',()=>{$('#accresult').innerHTML='';});
+
+$('#editor').value=SKELETON;
+renderSpec();recompute();render();renderTasks();
+cprint('Kingsferry lab ready. Note the variations: dual incomers, coupler synchrocheck, OR-interlock, IOA band 2001–2007.','t-ok');
+cprint('Configure in the Config tab, then Apply. Reveal answer is available if you get stuck.','t-info');
+setInterval(()=>{tick();renderTasks();},1000);
+</script>

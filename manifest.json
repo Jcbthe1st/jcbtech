@@ -1,0 +1,18 @@
+{
+  "name": "Daybreak — Fourth Step",
+  "short_name": "Daybreak",
+  "description": "A private, on-device Fourth Step inventory companion. Nothing is uploaded.",
+  "start_url": "/steps",
+  "scope": "/",
+  "id": "/steps",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16241F",
+  "theme_color": "#20302E",
+  "categories": ["lifestyle", "health", "productivity"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,581 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Riverside Live — IEC 61850 SCADA Simulator</title>
+<style>
+  :root{
+    --page:#0A1017; --panel:#111C28; --panel2:#152230; --line:#243447; --line2:#31465c;
+    --tx:#C7D2DD; --tx2:#8497a7; --tx3:#5f7386;
+    --green:#37c26a; --greendim:#1f6d43; --red:#e5484d; --amber:#e0a73b; --grey:#5a6b7b;
+    --blue:#4a9be0; --accent:#37c26a;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Consolas,"Liberation Mono",monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:var(--sans);font-size:14px;line-height:1.5}
+  a{color:var(--blue)}
+  .wrap{max-width:1180px;margin:0 auto;padding:16px}
+  header.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+  .brand{font-family:var(--mono);font-weight:600;letter-spacing:.02em;font-size:18px;color:var(--tx)}
+  .brand small{color:var(--tx3);font-weight:400}
+  .status{font-family:var(--mono);font-size:12px;color:var(--tx2);display:flex;gap:16px;flex-wrap:wrap}
+  .status b{color:var(--green);font-weight:600}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h2{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+  /* mimic */
+  svg{display:block;width:100%;height:auto}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--tx2);margin-top:8px}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:11px;height:11px;border-radius:2px;display:inline-block}
+  /* gauges */
+  .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .gauge{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .gauge .lbl{font-size:10.5px;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em}
+  .gauge .val{font-family:var(--mono);font-size:17px;font-weight:600;margin-top:2px;display:flex;align-items:center;gap:6px}
+  .qdot{width:8px;height:8px;border-radius:50%;flex:none}
+  /* bay controls */
+  .bays{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .bay{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .bay .bh{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:12px}
+  .bay .bh b{color:var(--tx)}
+  .bay .row{display:flex;gap:6px;margin-top:7px}
+  button{font-family:var(--sans);font-size:12px;color:var(--tx);background:var(--panel2);
+    border:1px solid var(--line2);border-radius:6px;padding:5px 9px;cursor:pointer}
+  button:hover{border-color:var(--tx3);background:#1b2b3b}
+  button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  button.on{background:var(--greendim);border-color:var(--green);color:#d7f5e3}
+  button.warn{border-color:var(--amber)}
+  .pill{font-family:var(--mono);font-size:10.5px;padding:2px 7px;border-radius:20px;border:1px solid var(--line2)}
+  .pill.rem{color:var(--green);border-color:var(--greendim)}
+  .pill.loc{color:var(--amber);border-color:var(--amber)}
+  /* tabs */
+  .tabs{display:flex;gap:4px;margin-bottom:10px}
+  .tabs button{border-radius:6px 6px 0 0}
+  .tabs button.active{background:var(--panel2);border-color:var(--line2);color:var(--tx)}
+  .tabpane{display:none}
+  .tabpane.active{display:block}
+  /* logs */
+  .log{font-family:var(--mono);font-size:11.5px;height:270px;overflow:auto;background:#0b1420;
+    border:1px solid var(--line);border-radius:8px;padding:8px}
+  .log .l{padding:1px 0;white-space:pre-wrap;word-break:break-word}
+  .t-time{color:var(--tx3)}
+  .t-rcb{color:var(--blue)}
+  .t-good{color:var(--green)} .t-bad{color:var(--red)} .t-unc{color:var(--amber)} .t-inv{color:var(--grey)}
+  .t-ok{color:var(--green)} .t-rej{color:var(--red)} .t-info{color:var(--tx2)}
+  /* mapping table */
+  table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11px}
+  th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}
+  th{color:var(--tx3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;font-size:10px}
+  td.ref{color:var(--blue)} td.ioa{color:var(--amber)} td.opc{color:var(--tx2)}
+  /* console */
+  .console{margin-top:16px}
+  .scenarios{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .cout{font-family:var(--mono);font-size:12px;height:150px;overflow:auto;background:#0b1420;
+    border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px}
+  .cin{display:flex;gap:8px}
+  .cin span{font-family:var(--mono);color:var(--green);padding-top:7px}
+  .cin input{flex:1;font-family:var(--mono);font-size:13px;color:var(--tx);background:#0b1420;
+    border:1px solid var(--line2);border-radius:6px;padding:7px 9px}
+  .cin input:focus{outline:2px solid var(--blue);outline-offset:0}
+  .foot{color:var(--tx3);font-size:11px;margin-top:12px;text-align:center;font-family:var(--mono)}
+  @media(prefers-reduced-motion:reduce){.energ{animation:none!important}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.72}}
+  .energ{animation:pulse 2.6s ease-in-out infinite}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">RIVERSIDE&nbsp;LIVE&nbsp;<small>· IEC 61850 SCADA simulator</small></div>
+    <nav style="display:flex;gap:8px;font-family:var(--mono);font-size:12px">
+      <a href="IEC61850.html" style="color:var(--tx2);text-decoration:none;border:1px solid var(--line2);padding:4px 10px;border-radius:6px">Guide</a>
+      <a href="#" style="color:var(--green);text-decoration:none;border:1px solid var(--greendim);background:#0f2418;padding:4px 10px;border-radius:6px">Live</a>
+      <a href="riverside_lab.html" style="color:var(--tx2);text-decoration:none;border:1px solid var(--line2);padding:4px 10px;border-radius:6px">Lab 1</a>
+      <a href="kingsferry_lab.html" style="color:var(--tx2);text-decoration:none;border:1px solid var(--line2);padding:4px 10px;border-radius:6px">Lab 2</a>
+      <a href="marden_lab.html" style="color:var(--tx2);text-decoration:none;border:1px solid var(--line2);padding:4px 10px;border-radius:6px">Lab 3</a>
+    </nav>
+    <div class="status" id="status"></div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: mimic + gauges + bays -->
+    <div class="card">
+      <h2>Single-line mimic — station HMI</h2>
+      <svg viewBox="0 0 440 430" role="img" aria-label="Riverside single line diagram">
+        <!-- source -->
+        <text x="150" y="22" fill="#8497a7" font-size="11" font-family="monospace" text-anchor="middle">33 kV source</text>
+        <line id="ln-src" x1="150" y1="28" x2="150" y2="66" stroke="#37c26a" stroke-width="3"/>
+        <!-- CB-I -->
+        <rect id="bk-CB-I" x="136" y="66" width="28" height="24" rx="2" fill="#37c26a" stroke="#37c26a" stroke-width="1.5"/>
+        <text id="lb-CB-I" x="172" y="82" fill="#c7d2dd" font-size="11" font-family="monospace">CB-I</text>
+        <line id="ln-i-t" x1="150" y1="90" x2="150" y2="128" stroke="#37c26a" stroke-width="3"/>
+        <!-- transformer -->
+        <circle id="tx-a" cx="150" cy="140" r="15" fill="none" stroke="#37c26a" stroke-width="2"/>
+        <circle id="tx-b" cx="150" cy="158" r="15" fill="none" stroke="#37c26a" stroke-width="2"/>
+        <text x="176" y="152" fill="#8497a7" font-size="10" font-family="monospace">33/11 kV</text>
+        <line id="ln-t1" x1="150" y1="173" x2="150" y2="196" stroke="#37c26a" stroke-width="3"/>
+        <!-- CB-T -->
+        <rect id="bk-CB-T" x="136" y="196" width="28" height="24" rx="2" fill="#37c26a" stroke="#37c26a" stroke-width="1.5"/>
+        <text id="lb-CB-T" x="172" y="212" fill="#c7d2dd" font-size="11" font-family="monospace">CB-T</text>
+        <line id="ln-t-bus" x1="150" y1="220" x2="150" y2="272" stroke="#37c26a" stroke-width="3"/>
+        <!-- 11kV busbar -->
+        <line id="ln-bus" x1="70" y1="272" x2="380" y2="272" stroke="#37c26a" stroke-width="5"/>
+        <text x="225" y="266" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">11 kV busbar</text>
+        <!-- feeder 1 -->
+        <line id="ln-f1a" x1="120" y1="272" x2="120" y2="312" stroke="#37c26a" stroke-width="3"/>
+        <rect id="bk-CB-F1" x="106" y="312" width="28" height="24" rx="2" fill="#37c26a" stroke="#37c26a" stroke-width="1.5"/>
+        <text id="lb-CB-F1" x="60" y="328" fill="#c7d2dd" font-size="11" font-family="monospace" text-anchor="end">CB-F1</text>
+        <line id="ln-f1b" x1="120" y1="336" x2="120" y2="376" stroke="#37c26a" stroke-width="3"/>
+        <text x="120" y="392" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">Feeder 1</text>
+        <!-- feeder 2 -->
+        <line id="ln-f2a" x1="330" y1="272" x2="330" y2="312" stroke="#37c26a" stroke-width="3"/>
+        <rect id="bk-CB-F2" x="316" y="312" width="28" height="24" rx="2" fill="#37c26a" stroke="#37c26a" stroke-width="1.5"/>
+        <text id="lb-CB-F2" x="380" y="328" fill="#c7d2dd" font-size="11" font-family="monospace">CB-F2</text>
+        <line id="ln-f2b" x1="330" y1="336" x2="330" y2="376" stroke="#37c26a" stroke-width="3"/>
+        <text x="330" y="392" fill="#8497a7" font-size="10" font-family="monospace" text-anchor="middle">Feeder 2</text>
+        <!-- alarm banner -->
+        <rect x="30" y="404" width="380" height="20" rx="4" fill="#0b1420" stroke="#243447"/>
+        <text id="alarmtext" x="220" y="418" fill="#37c26a" font-size="11" font-family="monospace" text-anchor="middle">No active alarms</text>
+      </svg>
+      <div class="legend">
+        <span><i class="sw" style="background:#37c26a"></i>closed / energised</span>
+        <span><i class="sw" style="background:#0b1420;border:1px solid #5a6b7b"></i>open</span>
+        <span><i class="sw" style="background:#5a6b7b"></i>invalid (IED offline)</span>
+        <span><i class="sw" style="background:#31465c"></i>de-energised</span>
+      </div>
+
+      <div class="gauges" id="gauges"></div>
+
+      <h2 style="margin-top:16px">Bay control — local / remote &amp; switching</h2>
+      <div class="bays" id="bays"></div>
+    </div>
+
+    <!-- RIGHT: tabs -->
+    <div class="card">
+      <div class="tabs">
+        <button data-tab="reports" class="active">Reports (61850)</button>
+        <button data-tab="soe">Alarms &amp; SOE</button>
+        <button data-tab="map">Mapping</button>
+      </div>
+      <div id="reports" class="tabpane active">
+        <div class="log" id="reportlog"></div>
+        <div style="font-size:11px;color:var(--tx3);margin-top:6px;font-family:var(--mono)">
+          buffered: brcbStatus · brcbAlarms · brcbCount &nbsp;|&nbsp; unbuffered: urcbMeas (deadband)
+        </div>
+      </div>
+      <div id="soe" class="tabpane">
+        <div class="log" id="soelog"></div>
+        <div style="font-size:11px;color:var(--tx3);margin-top:6px;font-family:var(--mono)">
+          Source-timestamped events, newest first. Two-event bursts show ordering.
+        </div>
+      </div>
+      <div id="map" class="tabpane">
+        <div style="max-height:290px;overflow:auto">
+          <table id="maptable">
+            <thead><tr><th>Signal</th><th>IEC 61850</th><th>104 IOA</th><th>OPC UA node</th><th>Value</th><th>Q</th></tr></thead>
+            <tbody id="maptbody"></tbody>
+          </table>
+        </div>
+        <div style="font-size:11px;color:var(--tx3);margin-top:6px;font-family:var(--mono)">
+          One model, three doors: the data model (SM), the 104 point list (GP), the OPC address space (this walkthrough).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONSOLE -->
+  <div class="card console">
+    <h2>Programmable console</h2>
+    <div class="scenarios" id="scenarios"></div>
+    <div class="cout" id="cout"></div>
+    <div class="cin"><span>&gt;</span><input id="cinput" autocomplete="off" spellcheck="false"
+      placeholder="type a command (help), or a JS line starting with > e.g.  > sim.trip('f1')"></div>
+  </div>
+
+  <div class="foot">Riverside 33/11 kV · applies the six-document IEC 61850 training set · state is in-memory only</div>
+</div>
+
+<script>
+"use strict";
+// ---------- palette for JS ----------
+const C = { green:'#37c26a', red:'#e5484d', amber:'#e0a73b', grey:'#5a6b7b', dead:'#31465c', open:'#0b1420' };
+
+// ---------- model ----------
+const S = {
+  running:true, interlocks:true, tick:0,
+  ieds:{ IED1:{online:true}, IED2:{online:true}, IED3:{online:true}, IED4:{online:true} },
+  breakers:{
+    'CB-I' :{ied:'IED1',bay:'Incomer',    pos:'closed',loc:false,ref:'IED1CTRL/XCBR1.Pos',ioa:1001,opc:'…IED1.CTRL.XCBR1.Pos.stVal',t:now()},
+    'CB-T' :{ied:'IED2',bay:'Transformer',pos:'closed',loc:false,ref:'IED2CTRL/XCBR1.Pos',ioa:1002,opc:'…IED2.CTRL.XCBR1.Pos.stVal',t:now()},
+    'CB-F1':{ied:'IED3',bay:'Feeder 1',   pos:'closed',loc:false,ref:'IED3CTRL/XCBR1.Pos',ioa:1003,opc:'…IED3.CTRL.XCBR1.Pos.stVal',t:now()},
+    'CB-F2':{ied:'IED4',bay:'Feeder 2',   pos:'closed',loc:false,ref:'IED4CTRL/XCBR1.Pos',ioa:1004,opc:'…IED4.CTRL.XCBR1.Pos.stVal',t:now()}
+  },
+  meas:{
+    V33 :{ied:'IED1',label:'33 kV V',unit:'kV',val:33.0, base:33.0, db:0.15, rep:33.0, ref:'IED1MEAS/MMXU1.PhV',ioa:2001,opc:'…IED1.MEAS.MMXU1.PhV.mag.f'},
+    I33 :{ied:'IED1',label:'33 kV I',unit:'A', val:35,   base:35,   db:2.0,  rep:35,   ref:'IED1MEAS/MMXU1.A',  ioa:2002,opc:'…IED1.MEAS.MMXU1.A.mag.f'},
+    Vbus:{ied:'IED2',label:'11 kV V',unit:'kV',val:11.0, base:11.0, db:0.1,  rep:11.0, ref:'IED2MEAS/MMXU2.PhV',ioa:2011,opc:'…IED2.MEAS.MMXU2.PhV.mag.f'},
+    tap :{ied:'IED2',label:'Tap pos',unit:'', val:5,    base:5,    db:0,    rep:5,    ref:'IED2CTRL/YLTC1.Pos', ioa:2006,opc:'…IED2.CTRL.YLTC1.Pos.valWTr'},
+    IF1 :{ied:'IED3',label:'F1 I',   unit:'A', val:60,   base:60,   db:2.0,  rep:60,   ref:'IED3MEAS/MMXU1.A',  ioa:2021,opc:'…IED3.MEAS.MMXU1.A.mag.f'},
+    IF2 :{ied:'IED4',label:'F2 I',   unit:'A', val:45,   base:45,   db:2.0,  rep:45,   ref:'IED4MEAS/MMXU1.A',  ioa:2031,opc:'…IED4.MEAS.MMXU1.A.mag.f'},
+    Wh  :{ied:'IED1',label:'Import', unit:'kWh',val:1000, base:1000, db:0,    rep:1000, ref:'IED1MEAS/MMTR1.SupWh',ioa:3001,opc:'…IED1.MEAS.MMTR1.SupWh.actVal'},
+    Vdev:{ied:'IED2',label:'Volt reg',unit:'%', val:0,  base:0,  db:0.2, rep:0,  ref:'IED2CTRL/ATCC1.Vdev',   ioa:2012,opc:'…IED2.CTRL.ATCC1.Vdev'},
+    OilT:{ied:'IED2',label:'Oil temp',unit:'°C',val:38, base:38, db:1,   rep:38, ref:'IED2SENS/STMP1.Tmp',   ioa:2007,opc:'…IED2.SENS.STMP1.Tmp.mag.f'},
+    WndT:{ied:'IED2',label:'Winding T',unit:'°C',val:48,base:48, db:1,   rep:48, ref:'IED2SENS/STMP2.Tmp',   ioa:2008,opc:'…IED2.SENS.STMP2.Tmp.mag.f'},
+    AmbT:{ied:'IED2',label:'Ambient T',unit:'°C',val:20,base:20, db:0.5, rep:20, ref:'IED2SENS/STMP3.Tmp',   ioa:2009,opc:'…IED2.SENS.STMP3.Tmp.mag.f'},
+    OilL:{ied:'IED2',label:'Oil level',unit:'%', val:88,base:88, db:0.5, rep:88, ref:'IED2SENS/SIML1.LevSt', ioa:2010,opc:'…IED2.SENS.SIML1.LevSt'}
+  },
+  loads:{ F1:60, F2:45 },
+  alarms:{
+    'TR-I' :{ied:'IED1',label:'33 kV trip',      val:false,ref:'IED1PROT/PTRC1.Tr',ioa:1101},
+    'TR-T' :{ied:'IED2',label:'Transformer trip',val:false,ref:'IED2PROT/PTRC1.Tr',ioa:1102},
+    'BUCH' :{ied:'IED2',label:'Buchholz',        val:false,ref:'IED2PROT/GGIO1.Ind1',ioa:1103},
+    'OILHI':{ied:'IED2',label:'Oil temp high',   val:false,ref:'IED2SENS/STMP1.Alm',  ioa:1106},
+    'TR-F1':{ied:'IED3',label:'Feeder 1 trip',   val:false,ref:'IED3PROT/PTRC1.Tr',ioa:1104},
+    'TR-F2':{ied:'IED4',label:'Feeder 2 trip',   val:false,ref:'IED4PROT/PTRC1.Tr',ioa:1105}
+  }
+};
+
+function now(){ return new Date(); }
+function stamp(d){ d=d||new Date(); return d.toISOString().substr(11,12); } // HH:MM:SS.mmm
+
+// quality of a point: invalid if its IED is offline
+function q(pt){ return S.ieds[pt.ied].online ? (pt.forceQ||'good') : 'invalid'; }
+function qClass(x){ return x==='good'?'t-good':x==='invalid'?'t-inv':x==='questionable'?'t-unc':'t-bad'; }
+function qColor(x){ return x==='good'?C.green:x==='invalid'?C.grey:x==='questionable'?C.amber:C.red; }
+
+// ---------- energisation ----------
+function energ(){
+  const on=k=>S.ieds[S.breakers[k].ied].online;
+  const e33 = S.breakers['CB-I'].pos==='closed' && on('CB-I');
+  const e11 = e33 && S.breakers['CB-T'].pos==='closed' && on('CB-T');
+  const f1  = e11 && S.breakers['CB-F1'].pos==='closed';
+  const f2  = e11 && S.breakers['CB-F2'].pos==='closed';
+  return {e33,e11,f1,f2};
+}
+
+// ---------- reporting ----------
+const reportLog=[], soeLog=[], consoleLog=[];
+function report(rcb, pt, value, reason){
+  const qq=q(pt);
+  reportLog.unshift({t:stamp(),rcb,src:pt.ref,val:value,q:qq,reason});
+  if(reportLog.length>200) reportLog.pop();
+  renderReports();
+}
+function soe(text,color){
+  soeLog.unshift({t:stamp(),text,color:color||C.amber});
+  if(soeLog.length>120) soeLog.pop();
+  renderSoe();
+}
+function cprint(text,cls){ consoleLog.push({text,cls:cls||'t-info'}); renderConsole(); }
+
+// ---------- actions ----------
+function findBk(id){
+  id=id.toUpperCase().replace(/\s/g,'');
+  const map={I:'CB-I',T:'CB-T',F1:'CB-F1',F2:'CB-F2','CB-I':'CB-I','CB-T':'CB-T','CB-F1':'CB-F1','CB-F2':'CB-F2'};
+  return map[id]||null;
+}
+function interlockReason(id){
+  if(id==='CB-T' && S.breakers['CB-I'].pos!=='closed') return 'CB-I open (no source)';
+  if((id==='CB-F1'||id==='CB-F2') && S.breakers['CB-T'].pos!=='closed') return 'CB-T open (11 kV bus dead)';
+  return null;
+}
+function operate(id, action, source){
+  source=source||'console';
+  const key=findBk(id); if(!key){ cprint('unknown breaker: '+id,'t-rej'); return false; }
+  const bk=S.breakers[key];
+  const proto = source==='protection';
+  cprint(`[SBO] SELECT ${key} → ${action}`,'t-info');
+  if(!S.ieds[bk.ied].online){ cprint(`[SBO] SELECT failed — ${bk.ied} offline`,'t-rej'); return false; }
+  if(!proto && bk.loc){ cprint(`[SBO] SELECT rejected — ${key} bay in LOCAL`,'t-rej'); return false; }
+  if(action==='close' && S.interlocks){
+    const r=interlockReason(key);
+    if(r){ cprint(`[SBO] SELECT rejected — interlock: ${r}`,'t-rej'); return false; }
+  }
+  if((action==='close'&&bk.pos==='closed')||(action==='open'&&bk.pos==='open')){
+    cprint(`[SBO] ${key} already ${bk.pos}`,'t-info'); return true;
+  }
+  bk.pos = action==='close'?'closed':'open'; bk.t=now();
+  cprint(`[SBO] OPERATE ${key} → ${action.toUpperCase()} · termination POSITIVE`,'t-ok');
+  report('brcbStatus', bk, bk.pos.toUpperCase(), 'dchg');
+  soe(`${key} ${bk.pos.toUpperCase()} (${source})`, bk.pos==='closed'?C.green:C.red);
+  recompute(); render();
+  return true;
+}
+function trip(fid){
+  const map={F1:['TR-F1','CB-F1'],F2:['TR-F2','CB-F2'],T:['TR-T','CB-T'],I:['TR-I','CB-I']};
+  const key=(fid||'').toUpperCase().replace(/\s/g,'');
+  const m=map[key]; if(!m){ cprint('trip: use f1 | f2 | t | i','t-rej'); return; }
+  const [al,cb]=m; const alarm=S.alarms[al]; const bk=S.breakers[cb];
+  if(!S.ieds[alarm.ied].online){ cprint(`trip: ${alarm.ied} offline`,'t-rej'); return; }
+  alarm.val=true;
+  soe(`PROTECTION TRIP — ${alarm.label}`, C.red);
+  report('brcbAlarms', alarm, 'SET', 'dchg');
+  // breaker opens a few ms later (protection action, bypasses Local)
+  setTimeout(()=>{ operate(cb,'open','protection'); }, 60);
+  render();
+}
+function reclaim(fid){ // clear a trip flag
+  const map={F1:'TR-F1',F2:'TR-F2',T:'TR-T',I:'TR-I'}; const al=S.alarms[map[(fid||'').toUpperCase()]];
+  if(al){ al.val=false; report('brcbAlarms',al,'RESET','dchg'); render(); }
+}
+function setOnline(iedId, on){
+  iedId=iedId.toUpperCase(); if(!S.ieds[iedId]){ cprint('unknown IED: '+iedId,'t-rej'); return; }
+  if(S.ieds[iedId].online===on) return;
+  S.ieds[iedId].online=on;
+  soe(`${iedId} ${on?'RESTORED':'COMMS LOST'}`, on?C.green:C.grey);
+  // emit quality-change reports for that IED's points
+  Object.values(S.breakers).filter(b=>b.ied===iedId).forEach(b=>report('brcbStatus',b, b.pos.toUpperCase(), on?'restored':'qchg'));
+  Object.values(S.meas).filter(m=>m.ied===iedId).forEach(m=>report('urcbMeas',m, on?fmt(m):'—', on?'restored':'qchg'));
+  cprint(`${iedId} ${on?'connected':'disconnected'} — points ${on?'good':'INVALID'}`, on?'t-ok':'t-rej');
+  recompute(); render();
+}
+function setLocal(bayId, isLocal){
+  const key=findBk(bayId); if(!key){ cprint('unknown bay: '+bayId,'t-rej'); return; }
+  S.breakers[key].loc=isLocal;
+  cprint(`${key} → ${isLocal?'LOCAL (remote blocked)':'REMOTE'}`, isLocal?'t-info':'t-ok');
+  render();
+}
+function setLoad(fid, amps){
+  const k=(fid||'').toUpperCase(); if(k!=='F1'&&k!=='F2'){ cprint('load: use f1|f2 and amps','t-rej'); return; }
+  amps=Math.max(0,+amps||0); S.loads[k]=amps;
+  cprint(`${k} load set to ${amps} A`,'t-ok'); recompute(); render();
+}
+function tapMove(dir){
+  const t=S.meas.tap; const d=dir==='up'?1:-1; t.base=Math.min(9,Math.max(1,t.base+d)); t.val=t.base;
+  report('urcbMeas',t,t.val,'dupd'); soe(`Tap ${dir==='up'?'RAISE':'LOWER'} → ${t.val}`,C.amber);
+  recompute(); render();
+}
+function setInterlocks(on){ S.interlocks=on; cprint('interlocks '+(on?'ENABLED':'DISABLED'), on?'t-ok':'t-rej'); }
+function pause(){ S.running=false; cprint('simulation PAUSED','t-info'); }
+function run(){ S.running=true; cprint('simulation RUNNING','t-ok'); }
+function reset(){
+  Object.keys(S.ieds).forEach(k=>S.ieds[k].online=true);
+  Object.values(S.breakers).forEach(b=>{b.pos='closed';b.loc=false;b.t=now();});
+  Object.values(S.alarms).forEach(a=>a.val=false);
+  S.loads.F1=60; S.loads.F2=45; S.meas.tap.base=5; S.meas.tap.val=5; S.interlocks=true;
+  soe('SYSTEM RESET — all breakers closed, alarms cleared', C.green);
+  cprint('reset complete','t-ok'); recompute(); render();
+}
+
+// ---------- electrical recompute + tick ----------
+function fmt(m){ return (m.unit==='A'?Math.round(m.val): m.unit==='kWh'?Math.round(m.val): m.val.toFixed(m.unit==='kV'?1:0))+(m.unit?(' '+m.unit):''); }
+const RATED11=140; // A, transformer rating on the 11 kV side (for thermal model)
+function recompute(){
+  const E=energ();
+  S.meas.V33.base = 33.0;                    // source side
+  // voltage regulation: each tap step = 1.5%  → tap 3 = -3%, tap 1 = -6%, tap 7 = +3%, tap 9 = +6%
+  const dev = (S.meas.tap.base-5)*1.5;       // % deviation from nominal
+  S.meas.Vdev.base = E.e11 ? dev : 0;
+  S.meas.Vbus.base = E.e11 ? 11.0*(1+dev/100) : 0;
+  S.meas.IF1.base = E.f1 ? S.loads.F1 : 0;
+  S.meas.IF2.base = E.f2 ? S.loads.F2 : 0;
+  const load11 = (E.f1?S.loads.F1:0)+(E.f2?S.loads.F2:0);
+  S.meas.I33.base = (E.e33 && S.breakers['CB-T'].pos==='closed') ? load11*11/33 : 0;
+  // thermal + environmental model (transformer)
+  const loadFrac = Math.min(1.6, load11/RATED11);
+  const amb = S.meas.AmbT.base;
+  S.meas.OilT.base = E.e11 ? amb + 45*loadFrac*loadFrac : amb;      // top-oil rise ~ load^2
+  S.meas.WndT.base = E.e11 ? S.meas.OilT.base + 22*loadFrac + 6 : amb; // winding hot-spot above oil
+  S.meas.OilL.base = 90 - 0.15*(S.meas.OilT.base-40);               // oil level falls slightly as it heats
+}
+function tick(){
+  if(!S.running){ return; }
+  S.tick++;
+  const E=energ();
+  for(const key in S.meas){
+    const m=S.meas[key];
+    if(!S.ieds[m.ied].online){ continue; }
+    let target=m.base;
+    // jitter live analogues
+    if((key==='IF1'||key==='IF2'||key==='I33') && target>0) target += (Math.random()-0.5)*Math.max(2,target*0.03);
+    if((key==='V33'||key==='Vbus') && target>0) target += (Math.random()-0.5)*0.08;
+    if((key==='OilT'||key==='WndT'||key==='AmbT') && target>0) target += (Math.random()-0.5)*0.3;
+    if(key==='OilT'||key==='WndT') m.val = m.val + (target-m.val)*0.15;  // thermal lag
+    else m.val = target<0?0:target;
+    if(key==='Wh' && E.e33){ m.val = m.base = m.base + 0.5; } // accrue energy
+    if(m.db>0 && Math.abs(m.val-m.rep) >= m.db){ m.rep=m.val; report('urcbMeas', m, fmt(m), 'dchg'); }
+  }
+  // oil-temperature-high alarm (condition monitoring)
+  if(S.ieds.IED2.online){
+    const hot = S.meas.OilT.val > 75;
+    if(hot!==S.alarms.OILHI.val){
+      S.alarms.OILHI.val=hot;
+      report('brcbAlarms', S.alarms.OILHI, hot?'SET':'RESET', 'dchg');
+      soe(hot?'OIL TEMPERATURE HIGH — '+Math.round(S.meas.OilT.val)+' °C':'Oil temperature normal', hot?C.red:C.green);
+      render();
+    }
+  }
+  renderGauges(); renderMap(); renderStatus();
+}
+
+// ---------- rendering ----------
+const $=s=>document.querySelector(s);
+function bkColors(bk){
+  if(!S.ieds[bk.ied].online) return {fill:C.grey,stroke:C.grey};
+  return bk.pos==='closed' ? {fill:C.green,stroke:C.green} : {fill:C.open,stroke:C.grey};
+}
+function render(){
+  // breakers
+  for(const key in S.breakers){
+    const bk=S.breakers[key]; const el=document.getElementById('bk-'+key); const lb=document.getElementById('lb-'+key);
+    const c=bkColors(bk); el.setAttribute('fill',c.fill); el.setAttribute('stroke',c.stroke);
+    if(lb) lb.textContent = key.replace('CB-','CB-') + (bk.loc?' ⊘':'');
+  }
+  // lines
+  const E=energ();
+  const setLn=(id,live)=>{const e=document.getElementById(id); if(!e)return; e.setAttribute('stroke',live?C.green:C.dead); e.classList.toggle('energ',live);};
+  const ied1=S.ieds.IED1.online, ied2=S.ieds.IED2.online;
+  setLn('ln-src', ied1); setLn('ln-i-t', E.e33); setLn('ln-t1', E.e33 && ied2);
+  document.getElementById('tx-a').setAttribute('stroke', E.e33?C.green:C.dead);
+  document.getElementById('tx-b').setAttribute('stroke', E.e11?C.green:C.dead);
+  setLn('ln-t-bus', E.e11); setLn('ln-bus', E.e11);
+  setLn('ln-f1a', E.e11); setLn('ln-f1b', E.f1);
+  setLn('ln-f2a', E.e11); setLn('ln-f2b', E.f2);
+  // alarm banner
+  const active=Object.values(S.alarms).filter(a=>a.val && S.ieds[a.ied].online).map(a=>a.label);
+  const at=document.getElementById('alarmtext');
+  if(active.length){ at.textContent='⚠ '+active.join('  ·  '); at.setAttribute('fill',C.red); }
+  else { at.textContent='No active alarms'; at.setAttribute('fill',C.green); }
+  renderGauges(); renderBays(); renderMap(); renderStatus();
+}
+function renderStatus(){
+  const on=Object.values(S.ieds).filter(i=>i.online).length;
+  const E=energ();
+  $('#status').innerHTML =
+    `<span>IEDs online <b>${on}/4</b></span>`+
+    `<span>11 kV bus <b style="color:${E.e11?C.green:C.grey}">${E.e11?'LIVE':'DEAD'}</b></span>`+
+    `<span>interlocks <b style="color:${S.interlocks?C.green:C.amber}">${S.interlocks?'ON':'OFF'}</b></span>`+
+    `<span>sim <b style="color:${S.running?C.green:C.amber}">${S.running?'RUN':'PAUSE'}</b> · t=${S.tick}s</span>`;
+}
+function renderGauges(){
+  const order=['V33','I33','Vbus','Vdev','tap','IF1','IF2','Wh','OilT','WndT','AmbT','OilL'];
+  $('#gauges').innerHTML=order.map(k=>{const m=S.meas[k];const qq=q(m);
+    const shown = qq==='invalid' ? '—' : fmt(m);
+    return `<div class="gauge"><div class="lbl">${m.label}</div>
+      <div class="val"><span class="qdot" style="background:${qColor(qq)}"></span>${shown}</div></div>`;
+  }).join('');
+}
+function renderBays(){
+  const groups=[['CB-I','CB-T'],['CB-F1','CB-F2']];
+  $('#bays').innerHTML = ['CB-I','CB-T','CB-F1','CB-F2'].map(key=>{
+    const bk=S.breakers[key]; const off=!S.ieds[bk.ied].online;
+    return `<div class="bay">
+      <div class="bh"><b>${key}</b><span class="pill ${bk.loc?'loc':'rem'}">${bk.loc?'LOCAL':'REMOTE'}</span></div>
+      <div style="font-size:11px;color:var(--tx3);font-family:var(--mono);margin-top:3px">${bk.bay} · ${bk.ied}${off?' · OFFLINE':''}</div>
+      <div class="row">
+        <button onclick="sim.operate('${key}','${bk.pos==='closed'?'open':'close'}')">${bk.pos==='closed'?'Open':'Close'}</button>
+        <button class="${bk.loc?'warn':''}" onclick="sim.setLocal('${key}',${!bk.loc})">${bk.loc?'Set remote':'Set local'}</button>
+      </div></div>`;
+  }).join('');
+}
+function esc(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function renderReports(){
+  $('#reportlog').innerHTML = reportLog.map(r=>
+    `<div class="l"><span class="t-time">${r.t}</span> <span class="t-rcb">${r.rcb}</span> `+
+    `${esc(r.src)} = ${esc(r.val)} <span class="${qClass(r.q)}">[${r.q}]</span> <span class="t-info">(${r.reason})</span></div>`
+  ).join('');
+}
+function renderSoe(){
+  $('#soelog').innerHTML = soeLog.map(e=>
+    `<div class="l"><span class="t-time">${e.t}</span> <span style="color:${e.color}">${esc(e.text)}</span></div>`
+  ).join('');
+}
+function renderConsole(){
+  const el=$('#cout');
+  el.innerHTML = consoleLog.slice(-120).map(c=>`<div class="l ${c.cls}">${esc(c.text)}</div>`).join('');
+  el.scrollTop=el.scrollHeight;
+}
+function renderMap(){
+  const rows=[];
+  for(const key in S.breakers){const b=S.breakers[key];const qq=q(b);
+    rows.push([key, b.ref, b.ioa, b.opc, S.ieds[b.ied].online?b.pos.toUpperCase():'—', qq]);}
+  for(const key in S.meas){const m=S.meas[key];const qq=q(m);
+    rows.push([m.label, m.ref, m.ioa, m.opc, qq==='invalid'?'—':fmt(m), qq]);}
+  $('#maptbody').innerHTML = rows.map(r=>
+    `<tr><td>${esc(r[0])}</td><td class="ref">${esc(r[1])}</td><td class="ioa">${r[2]}</td>`+
+    `<td class="opc">${esc(r[3])}</td><td>${esc(r[4])}</td>`+
+    `<td><span class="${qClass(r[5])}">${r[5]}</span></td></tr>`
+  ).join('');
+}
+
+// ---------- console parser ----------
+function exec(raw){
+  const line=raw.trim(); if(!line) return;
+  cprint('> '+line,'t-info');
+  if(line[0]==='>'){ try{ const r=eval(line.slice(1)); if(r!==undefined) cprint(String(r),'t-ok'); }catch(e){ cprint('JS error: '+e.message,'t-rej'); } return; }
+  const [cmd,...a]=line.split(/\s+/); const c=cmd.toLowerCase();
+  switch(c){
+    case 'help': cprint(HELP,'t-info'); break;
+    case 'open': operate(a[0]||'','open'); break;
+    case 'close': operate(a[0]||'','close'); break;
+    case 'trip': trip(a[0]||''); break;
+    case 'reclaim': reclaim(a[0]||''); break;
+    case 'disconnect': case 'fail': setOnline(a[0]||'',false); break;
+    case 'connect': case 'restore': setOnline(a[0]||'',true); break;
+    case 'local': setLocal(a[0]||'',true); break;
+    case 'remote': setLocal(a[0]||'',false); break;
+    case 'load': setLoad(a[0]||'',a[1]); break;
+    case 'tap': tapMove((a[0]||'up').toLowerCase()); break;
+    case 'interlocks': setInterlocks((a[0]||'on').toLowerCase()!=='off'); break;
+    case 'pause': pause(); break;
+    case 'run': run(); break;
+    case 'reset': reset(); break;
+    case 'clear': consoleLog.length=0; renderConsole(); break;
+    default: cprint('unknown command "'+c+'" — type help','t-rej');
+  }
+}
+const HELP=[
+ 'commands:',
+ '  open|close <i|t|f1|f2>      operate a breaker (Select-Before-Operate)',
+ '  trip <f1|f2|t|i>           fire protection (alarm + breaker opens)',
+ '  reclaim <f1|f2|t|i>        clear a trip flag',
+ '  disconnect|connect <ied1..4>   drop / restore an IED (quality → invalid)',
+ '  local|remote <i|t|f1|f2>   set a bay local (blocks remote) or remote',
+ '  load <f1|f2> <amps>        change a feeder load',
+ '  tap <up|down>              move the on-load tap changer',
+ '  interlocks <on|off>        toggle the substation interlocks',
+ '  pause | run | reset | clear',
+ '  > <javascript>             run JS against the sim API (window.sim)',
+ 'examples:',
+ "  trip f1        disconnect ied3        open t        close f1",
+ "  > sim.setLoad('F1',150)     > for(const b of ['f1','f2']) sim.operate(b,'open')"
+].join('\n');
+
+// ---------- scenarios ----------
+const SCEN=[
+  ['Trip Feeder 1', ()=>trip('f1')],
+  ['Fail IED3', ()=>setOnline('IED3',false)],
+  ['Restore IED3', ()=>setOnline('IED3',true)],
+  ['Interlock demo', ()=>{ cprint('— interlock demo —','t-info'); operate('t','open'); operate('f1','close'); }],
+  ['Local lockout', ()=>{ setLocal('CB-F2',true); operate('f2','open'); }],
+  ['SOE burst', ()=>{ trip('f1'); setTimeout(()=>operate('f2','open','console'),120); }],
+  ['Overload → oil heats', ()=>{ setLoad('F1',180); setLoad('F2',150); cprint('feeders overloaded — watch Oil temp climb toward the 75 °C alarm','t-info'); }],
+  ['Tap to −6%', ()=>{ S.meas.tap.base=1; S.meas.tap.val=1; report('urcbMeas',S.meas.tap,1,'dupd'); recompute(); render(); cprint('tap 1 → 11 kV bus regulated to −6%','t-info'); }],
+  ['Tap to −3%', ()=>{ S.meas.tap.base=3; S.meas.tap.val=3; report('urcbMeas',S.meas.tap,3,'dupd'); recompute(); render(); cprint('tap 3 → 11 kV bus regulated to −3%','t-info'); }],
+  ['Reset', ()=>reset()]
+];
+$('#scenarios').innerHTML = SCEN.map((s,i)=>`<button data-sc="${i}">${s[0]}</button>`).join('');
+$('#scenarios').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b)return; SCEN[+b.dataset.sc][1]();});
+
+// tabs
+document.querySelector('.tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tabpane').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); document.getElementById(b.dataset.tab).classList.add('active');
+});
+
+// console input
+$('#cinput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ exec(e.target.value); e.target.value=''; } });
+
+// public API for programmable use
+window.sim={ operate, trip, reclaim, setOnline, disconnect:(i)=>setOnline(i,false), connect:(i)=>setOnline(i,true),
+  setLocal, setLoad, tap:tapMove, setInterlocks, pause, run, reset, state:S, energ };
+
+// ---------- boot ----------
+recompute(); render(); renderReports(); renderSoe();
+cprint('Riverside simulator ready. Type "help" or press a scenario. All six docs, live.','t-ok');
+soe('Simulator started — all breakers closed, bus live', C.green);
+setInterval(tick,1000);
+</script>

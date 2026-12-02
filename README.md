@@ -1,2 +1,0 @@
-# jcbtech
- jcbtech web

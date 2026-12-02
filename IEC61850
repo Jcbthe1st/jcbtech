@@ -1,0 +1,240 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IEC 61850 SCADA — Environment Guide</title>
+<style>
+  :root{
+    --page:#0A1017;--panel:#111C28;--panel2:#152230;--line:#243447;--line2:#31465c;
+    --tx:#C7D2DD;--tx2:#8497a7;--tx3:#5f7386;
+    --green:#37c26a;--greendim:#1f6d43;--red:#e5484d;--amber:#e0a73b;--grey:#5a6b7b;--blue:#4a9be0;--dead:#31465c;
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--tx);font-family:var(--sans);font-size:15px;line-height:1.6}
+  .wrap{max-width:1000px;margin:0 auto;padding:20px}
+  a{color:var(--blue)}
+  header.top{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:22px}
+  .brand{font-family:var(--mono);font-weight:600;font-size:22px}
+  .brand small{color:var(--tx3);font-weight:400;font-size:15px}
+  .sub{color:var(--tx2);margin-top:6px;max-width:70ch}
+  h2{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tx2);margin:34px 0 12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  h3{font-size:15px;margin:18px 0 6px;color:var(--tx)}
+  p{max-width:74ch}
+  .lede{font-size:16px;color:var(--tx)}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:760px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:10px;padding:16px}
+  .card.live{border-left-color:var(--green)}
+  .card h3{margin:0 0 4px;font-family:var(--mono)}
+  .card .tag{font-family:var(--mono);font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em}
+  .card p{font-size:14px;color:var(--tx2);margin:8px 0 12px}
+  .card .learn{font-size:13px;color:var(--tx3);margin:0 0 12px}
+  .btn{display:inline-block;font-family:var(--mono);font-size:13px;text-decoration:none;color:#d7f5e3;background:var(--greendim);border:1px solid var(--green);border-radius:7px;padding:7px 14px}
+  .btn.alt{color:var(--tx);background:var(--panel2);border-color:var(--line2)}
+  .btn:hover{filter:brightness(1.12)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  svg{display:block;width:100%;height:auto;margin:6px 0}
+  ol.steps{counter-reset:s;list-style:none;padding-left:0;max-width:74ch}
+  ol.steps li{position:relative;padding:8px 0 8px 40px;border-bottom:1px solid var(--line)}
+  ol.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:8px;width:26px;height:26px;border-radius:50%;background:var(--panel2);border:1px solid var(--line2);color:var(--green);font-family:var(--mono);font-size:13px;display:flex;align-items:center;justify-content:center}
+  code{font-family:var(--mono);font-size:.9em;color:var(--blue);background:#0b1420;padding:1px 5px;border-radius:4px}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;max-width:74ch}
+  @media(max-width:600px){.legend{grid-template-columns:1fr}}
+  .legend div{display:flex;align-items:center;gap:9px;font-size:14px}
+  .sw{width:14px;height:14px;border-radius:3px;flex:none;display:inline-block}
+  .dash{width:14px;height:14px;border-radius:3px;flex:none;background:#0b1420;border:1px dashed var(--grey)}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--tx3);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  td.cmd{font-family:var(--mono);color:var(--blue);white-space:nowrap}
+  .note{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:8px;padding:12px 14px;font-size:14px;color:var(--tx2);margin:12px 0}
+  .docs a{display:block;padding:8px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--tx)}
+  .docs a:hover{color:var(--blue)}
+  .docs .f{font-family:var(--mono);font-size:12px;color:var(--tx3)}
+  .foot{color:var(--tx3);font-size:12px;margin:30px 0 10px;text-align:center;font-family:var(--mono)}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">IEC 61850 SCADA&nbsp;<small>· environment guide &amp; launcher</small></div>
+    <div class="sub">A hands-on package for understanding how a SCADA system uses IEC 61850 — a live playground, three commissioning labs, and six reference documents, all built around the same substations.</div>
+  </header>
+
+  <p class="lede">SCADA (Supervisory Control And Data Acquisition) is how a control centre <b>sees</b> and <b>operates</b> a substation from far away. In this environment you don't just read about it — you drive a working control-room screen, then build the configuration that makes one work, from the SCADA path right down to the network addresses.</p>
+
+  <div class="note">New here? Open <b>Live mode</b> and press a scenario button — that's the fastest way to see SCADA working. Then come back and read “Your first 10 minutes”.</div>
+
+  <!-- LAUNCHER -->
+  <h2>Start here — the four screens</h2>
+  <div class="cards">
+    <div class="card live">
+      <div class="tag">playground · nothing to configure</div>
+      <h3>Live</h3>
+      <p>A fully working Riverside 33/11 kV substation already wired to SCADA. Operate breakers, trip protection, fail an IED, overload the transformer — and watch the mimic, the 61850 report log, the alarm/SOE list and the mapping table respond.</p>
+      <div class="learn">Learn: what a live SCADA screen shows and how the data flows.</div>
+      <a class="btn" href="riverside_sim.html">Open Live →</a>
+    </div>
+    <div class="card">
+      <div class="tag">lab 1 · commission the SCADA path</div>
+      <h3>Lab 1 — Riverside</h3>
+      <p>The same station, but starting <b>dark</b>. You write the configuration — datasets, report control blocks, the gateway, 104 &amp; OPC mapping, control and interlocks — until the mimic comes alive and the acceptance test passes.</p>
+      <div class="learn">Learn: how the SCADA path is actually built.</div>
+      <a class="btn alt" href="riverside_lab.html">Open Lab 1 →</a>
+    </div>
+    <div class="card">
+      <div class="tag">lab 2 · variations</div>
+      <h3>Lab 2 — Kingsferry 66 kV</h3>
+      <p>A busier 66/11 kV station with dual incomers, a bus coupler under <b>synchrocheck</b>, <b>OR-interlocks</b>, and a different address band — so you reason it out rather than copy Lab 1.</p>
+      <div class="learn">Learn: applying the same skills to a new design.</div>
+      <a class="btn alt" href="kingsferry_lab.html">Open Lab 2 →</a>
+    </div>
+    <div class="card">
+      <div class="tag">lab 3 · the engineering layer</div>
+      <h3>Lab 3 — Marden</h3>
+      <p>Below the SCADA path: configure the IEDs as <b>components</b>, give them <b>network addresses</b> (IP, GOOSE MAC/APPID/VLAN), and set <b>alarm limits</b>. A duplicate address takes an IED offline, just like the real bus.</p>
+      <div class="learn">Learn: device identity, communication addressing and alarms.</div>
+      <a class="btn alt" href="marden_lab.html">Open Lab 3 →</a>
+    </div>
+  </div>
+
+  <!-- MENTAL MODEL -->
+  <h2>How SCADA works here — the one picture</h2>
+  <div class="panel">
+    <p style="margin-top:0">Every value an operator sees makes the same journey. A device measures it; it is grouped and reported; a gateway collects it; the SCADA screen displays it. Commands travel the reverse path. Everything in the labs is about configuring one stage of this pipeline.</p>
+    <svg viewBox="0 0 920 200" role="img" aria-label="SCADA data pipeline">
+      <defs><marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#4a9be0"/></marker>
+      <marker id="arc" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#e0a73b"/></marker></defs>
+      <!-- boxes -->
+      <g font-family="ui-monospace,Consolas,monospace" font-size="12" text-anchor="middle">
+        <rect x="10"  y="40" width="150" height="60" rx="8" fill="#152230" stroke="#37c26a"/>
+        <text x="85" y="64" fill="#c7d2dd">IED</text><text x="85" y="82" fill="#8497a7" font-size="10.5">XCBR · MMXU · STMP</text>
+        <rect x="205" y="40" width="160" height="60" rx="8" fill="#152230" stroke="#4a9be0"/>
+        <text x="285" y="64" fill="#c7d2dd">dataset + report</text><text x="285" y="82" fill="#8497a7" font-size="10.5">RCB · deadband</text>
+        <rect x="410" y="40" width="150" height="60" rx="8" fill="#152230" stroke="#4a9be0"/>
+        <text x="485" y="64" fill="#c7d2dd">gateway</text><text x="485" y="82" fill="#8497a7" font-size="10.5">image · 104 / OPC</text>
+        <rect x="605" y="40" width="160" height="60" rx="8" fill="#152230" stroke="#4a9be0"/>
+        <text x="685" y="64" fill="#c7d2dd">SCADA display</text><text x="685" y="82" fill="#8497a7" font-size="10.5">mimic · alarms</text>
+        <rect x="808" y="40" width="100" height="60" rx="8" fill="#152230" stroke="#37c26a"/>
+        <text x="858" y="68" fill="#c7d2dd">operator</text>
+        <!-- forward arrows -->
+        <line x1="162" y1="70" x2="203" y2="70" stroke="#4a9be0" stroke-width="2" marker-end="url(#ar)"/>
+        <line x1="367" y1="70" x2="408" y2="70" stroke="#4a9be0" stroke-width="2" marker-end="url(#ar)"/>
+        <line x1="562" y1="70" x2="603" y2="70" stroke="#4a9be0" stroke-width="2" marker-end="url(#ar)"/>
+        <line x1="767" y1="70" x2="806" y2="70" stroke="#4a9be0" stroke-width="2" marker-end="url(#ar)"/>
+        <text x="462" y="26" fill="#4a9be0" font-size="11">data flows this way →  value + quality + timestamp</text>
+        <!-- return control path -->
+        <path d="M808,130 L485,130 L485,104" fill="none" stroke="#e0a73b" stroke-width="2" marker-end="url(#arc)"/>
+        <path d="M485,150 L285,150 L285,150 L160,150 L120,150 L120,104" fill="none" stroke="#e0a73b" stroke-width="2" marker-end="url(#arc)"/>
+        <text x="470" y="145" fill="#e0a73b" font-size="11" text-anchor="end">← control (Select-Before-Operate) travels back</text>
+      </g>
+    </svg>
+    <table>
+      <tr><th>Stage</th><th>What happens</th><th>Configured in</th></tr>
+      <tr><td>IED</td><td>Measures values &amp; positions; each carries value + quality + timestamp</td><td>Lab 3 (identity, address)</td></tr>
+      <tr><td>Dataset + report</td><td>Points are grouped; a report control block sends changes (with a deadband)</td><td>Lab 1 &amp; 2</td></tr>
+      <tr><td>Gateway</td><td>Holds a live image; maps each point to a 104 IOA and an OPC node</td><td>Lab 1 &amp; 2</td></tr>
+      <tr><td>SCADA display</td><td>Binds points to the mimic; quality drives how each element looks</td><td>seen in Live</td></tr>
+      <tr><td>Control</td><td>Operator’s command runs Select-Before-Operate back down, under interlocks</td><td>Lab 1 &amp; 2</td></tr>
+    </table>
+  </div>
+
+  <!-- FIRST 10 MIN -->
+  <h2>Your first 10 minutes (in Live)</h2>
+  <ol class="steps">
+    <li><b>Open Live.</b> The mimic is green and the bus is live. The right-hand panel has three tabs: <b>Reports (61850)</b>, <b>Alarms &amp; SOE</b>, and <b>Mapping</b>.</li>
+    <li><b>Press “Trip Feeder 1”.</b> Watch the breaker open on the mimic, a protection event land in <b>Alarms &amp; SOE</b>, and the change stream in <b>Reports</b>.</li>
+    <li><b>Press “Fail IED3”.</b> Feeder 1’s data goes <b>invalid</b> — its gauge blanks and the symbol greys. This is the safety behaviour SCADA depends on: a lost device shows as invalid, never as a stale value.</li>
+    <li><b>Press “Overload → oil heats”.</b> Open the <b>Reports</b> tab and watch the oil temperature climb until the oil-temp-high alarm sets.</li>
+    <li><b>Press “Tap to −6%”.</b> The 11 kV busbar voltage drops by 6% — voltage regulation by the tap changer.</li>
+    <li><b>Open the <b>Mapping</b> tab.</b> Every point is shown three ways at once: its <b>61850 reference</b>, its <b>104 IOA</b>, and its <b>OPC node</b> — the same data through three doors.</li>
+    <li><b>Try the console.</b> Type <code>help</code>, then <code>trip f2</code>, then <code>disconnect ied2</code>. For power users, anything after <code>&gt;</code> is JavaScript: <code>&gt; sim.setLoad('F1',150)</code>.</li>
+    <li><b>Press “Reset”</b> to return to a clean station, then move on to <b>Lab 1</b> to build one yourself.</li>
+  </ol>
+
+  <!-- READING THE SCREEN -->
+  <h2>Reading the screen</h2>
+  <h3>Colours &amp; breaker states</h3>
+  <div class="legend">
+    <div><span class="sw" style="background:var(--green)"></span> closed / energised / good quality</div>
+    <div><span class="sw" style="background:#0b1420;border:1px solid var(--grey)"></span> open breaker</div>
+    <div><span class="sw" style="background:var(--grey)"></span> invalid — the source IED is offline</div>
+    <div><span class="dash"></span> no data — not configured yet (labs)</div>
+    <div><span class="sw" style="background:var(--amber)"></span> warning / questionable / uncertain</div>
+    <div><span class="sw" style="background:var(--red)"></span> trip / alarm / conflict</div>
+  </div>
+  <h3>The panels</h3>
+  <table>
+    <tr><th>Panel</th><th>What it tells you</th></tr>
+    <tr><td>Single-line mimic</td><td>Live topology: breaker positions and which parts of the network are energised.</td></tr>
+    <tr><td>Gauges</td><td>Live measurements — voltage, current, tap, temperatures — with a quality dot each.</td></tr>
+    <tr><td>Reports (61850)</td><td>The actual report stream: which RCB, which point, its value, <code>[quality]</code>, and why it reported.</td></tr>
+    <tr><td>Alarms &amp; SOE</td><td>Time-stamped events in order — the sequence-of-events an operator investigates.</td></tr>
+    <tr><td>Mapping</td><td>Each point as 61850 reference · 104 IOA · OPC node — ties the whole document set together.</td></tr>
+    <tr><td>Tasks / Work order / Config (labs)</td><td>Live-graded checklist · the spec to build against · the editor where you write config.</td></tr>
+  </table>
+
+  <!-- CONSOLE -->
+  <h2>The console &amp; command reference</h2>
+  <p>Every screen has a console at the bottom. In the <b>Live</b> sim you type short word-commands; in the <b>labs</b> you type configuration calls. On any screen, a line starting with <code>&gt;</code> is run as JavaScript against the live <code>sim</code> object.</p>
+
+  <h3>Live simulator — word commands</h3>
+  <table>
+    <tr><th>Command</th><th>Action</th></tr>
+    <tr><td class="cmd">open | close &lt;i|t|f1|f2&gt;</td><td>Operate a breaker (Select-Before-Operate)</td></tr>
+    <tr><td class="cmd">trip &lt;f1|f2|t|i&gt;</td><td>Fire protection — raises the alarm and opens the breaker</td></tr>
+    <tr><td class="cmd">disconnect | connect &lt;ied1..4&gt;</td><td>Drop / restore an IED (its points go invalid / good)</td></tr>
+    <tr><td class="cmd">local | remote &lt;i|t|f1|f2&gt;</td><td>Put a bay in local (blocks remote) or remote</td></tr>
+    <tr><td class="cmd">load &lt;f1|f2&gt; &lt;amps&gt;</td><td>Change a feeder load (drives currents &amp; temperature)</td></tr>
+    <tr><td class="cmd">tap &lt;up|down&gt;</td><td>Move the on-load tap changer (voltage regulation)</td></tr>
+    <tr><td class="cmd">interlocks &lt;on|off&gt; · pause · run · reset · clear</td><td>Session controls</td></tr>
+    <tr><td class="cmd">&gt; &lt;javascript&gt;</td><td>Run JS against the sim API, e.g. <code>&gt; sim.setLoad('F1',150)</code></td></tr>
+  </table>
+
+  <h3>Labs 1 &amp; 2 — config API (SCADA path)</h3>
+  <table>
+    <tr><th>Call</th><th>What it does</th></tr>
+    <tr><td class="cmd">cfg.dataset(name, [keys])</td><td>Define a dataset from point keys</td></tr>
+    <tr><td class="cmd">cfg.rcb(name, {dataset,buffered,trg,deadband})</td><td>Define a report control block</td></tr>
+    <tr><td class="cmd">cfg.enableGateway(true|false)</td><td>Commission — turn reporting on</td></tr>
+    <tr><td class="cmd">cfg.map(cb, {ioa,opc})</td><td>Set the 104 IOA and OPC node for a breaker</td></tr>
+    <tr><td class="cmd">cfg.control(cb, {cswi,model})</td><td>Wire a breaker’s control (sbo model)</td></tr>
+    <tr><td class="cmd">cfg.interlock(cb, requires)</td><td>Set interlock; nested array = OR-group (Lab 2)</td></tr>
+    <tr><td class="cmd">cfg.synccheck([cb, …])</td><td>Lab 2: breakers whose close needs a synchrocheck</td></tr>
+    <tr><td class="cmd">cfg.show() · cfg.reset()</td><td>Print / clear the configuration</td></tr>
+  </table>
+
+  <h3>Lab 3 — config API (device / network / alarms)</h3>
+  <table>
+    <tr><th>Call</th><th>What it does</th></tr>
+    <tr><td class="cmd">cfg.component(id, {name,configVersion,ap,ctlModel,ctRatio|vtRatio})</td><td>Configure an IED as a component</td></tr>
+    <tr><td class="cmd">cfg.ip(id, "192.168.10.x")</td><td>Assign a station-bus address</td></tr>
+    <tr><td class="cmd">cfg.net({subnet, gateway})</td><td>Set subnet mask and gateway</td></tr>
+    <tr><td class="cmd">cfg.goose(id, {mac, appid, vlan})</td><td>Address a feeder’s GOOSE publication</td></tr>
+    <tr><td class="cmd">cfg.alarm(key, {limit, severity, enable})</td><td>Configure an alarm limit and severity</td></tr>
+  </table>
+
+  <h3>Runtime — sim.* (all screens)</h3>
+  <table>
+    <tr><th>Call</th><th>What it does</th></tr>
+    <tr><td class="cmd">sim.operate(cb, "open"|"close")</td><td>Select-Before-Operate a breaker</td></tr>
+    <tr><td class="cmd">sim.trip(f) · sim.disconnect(ied) · sim.connect(ied)</td><td>Fire protection · drop / restore an IED</td></tr>
+    <tr><td class="cmd">sim.setLoad(feeder, amps)</td><td>Change a feeder load</td></tr>
+    <tr><td class="cmd">sim.setSync(bool) · sim.setTap(n)</td><td>Lab 2 synchrocheck · Lab 3 tap / voltage</td></tr>
+    <tr><td class="cmd">sim.state · sim.energ()</td><td>The live model · the energisation booleans</td></tr>
+  </table>
+
+  <div class="note">In every lab, the <b>Config</b> tab starts with a skeleton full of <code>TODO</code>s; there's a <b>Reveal answer</b> button if you get stuck, and <b>Run acceptance test</b> to prove the whole chain end-to-end. You can build the config in the editor <i>or</i> by typing the <code>cfg.*</code> calls above.</div>
+
+  <!-- DOCS -->
+  <h2>The reference documents (suggested order)</h2>
+  <div class="panel docs">
+    <a href="IEC61850_Course.docx"><b>1 · Foundation Course &amp; Reference Handbook</b> — the concepts: data model, logical nodes, reporting, GOOSE, SCL, security. <span class="f">IEC61850_Course.docx</span></a>
+    <a href="IEC61850_SCADA_Companion.docx"><b>2 · SCADA Companion</b> — how SCADA meets 61850: gateway, datasets/RCBs, points, quality, control, alarms, telecontrol. <span class="f">IEC61850_SCADA_Companion.docx</span></a>
+    <a href="IEC61850_SCADA_GuidedProject.docx"><b>3 · Guided Project (104)</b> — a worked build of the SCADA path to a control centre over IEC 60870-5-104. <span class="f">IEC61850_SCADA_GuidedProject.docx</span></a>
+    <a href="IEC61850_OPC_SCADA_Walkthrough.docx"><b>4 · OPC/SCADA Walkthrough</b> — the same station published to a SCADA display over OPC UA. <span class="f">IEC61850_OPC_SCADA_Walkthrough.docx</span></a>
+    <a href="IEC61850_SCL_Manual.docx"><b>5 · SCL Manual</b> — the configuration language beneath it all: IED &amp; Communication sections, data types. <span class="f">IEC61850_SCL_Manual.docx</span></a>
+    <a href="IEC61850_Lab_Walkthrough.docx"><b>6 · Lab Walkthrough &amp; Console Cheatsheet</b> — guided completion of all three labs, with the full command reference. <span class="f">IEC61850_Lab_Walkthrough.docx</span></a>
+  </div>
+  <div class="note">Fastest path to “I get SCADA now”: play in <b>Live</b> → read the <b>SCADA Companion</b> → complete <b>Lab 1</b> with the <b>Lab Walkthrough</b> open beside you → try <b>Lab 2</b> and <b>Lab 3</b> unaided.</div>
+
+  <div class="foot">IEC 61850 SCADA training environment · open this file to launch any screen · all simulators run offline in the browser</div>
+</div>
